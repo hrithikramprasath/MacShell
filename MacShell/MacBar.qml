@@ -841,6 +841,44 @@ Scope {
                 ctx.beginPath(); ctx.arc(9, 9.8, 5.9, PI, 0, false); ctx.stroke();
                 rrect(2.5, 9.4, 3.3, 5.8, 1.5); ctx.fill();
                 rrect(12.2, 9.4, 3.3, 5.8, 1.5); ctx.fill();
+            } else if (k === "earbuds") {
+                // Sculpted minimalist Galaxy Buds4 pair silhouette (left + right stem buds)
+                ctx.lineWidth = 1.45;
+                // Left bud head + sleek tapered stem
+                circ(5.6, 6.2, 2.75); ctx.fill();
+                rrect(3.3, 7.6, 2.0, 7.2, 0.95); ctx.fill();
+                // Right bud head + sleek tapered stem
+                circ(12.4, 6.2, 2.75); ctx.fill();
+                rrect(12.7, 7.6, 2.0, 7.2, 0.95); ctx.fill();
+                // Subtle inner acoustic port cutouts for crisp studio contrast
+                ctx.save();
+                ctx.globalCompositeOperation = "destination-out";
+                circ(6.4, 6.2, 0.75); ctx.fill();
+                circ(11.6, 6.2, 0.75); ctx.fill();
+                ctx.restore();
+            } else if (k === "spatial") {
+                // Apple Spatial Audio: sculpted listener silhouette surrounded by 3D soundstage waves
+                circ(9, 6.2, 2.55); ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(4.7, 15.0);
+                ctx.bezierCurveTo(4.7, 11.4, 6.5, 10.2, 9.0, 10.2);
+                ctx.bezierCurveTo(11.5, 10.2, 13.3, 11.4, 13.3, 15.0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.lineWidth = 1.45;
+                ctx.beginPath(); ctx.arc(9, 7.2, 5.1, PI - 0.62, PI + 0.56); ctx.stroke();
+                ctx.beginPath(); ctx.arc(9, 7.2, 7.6, PI - 0.54, PI + 0.48); ctx.stroke();
+                ctx.beginPath(); ctx.arc(9, 7.2, 5.1, -0.56, 0.62); ctx.stroke();
+                ctx.beginPath(); ctx.arc(9, 7.2, 7.6, -0.48, 0.54); ctx.stroke();
+                ctx.lineWidth = 1.5;
+            } else if (k === "sliders") {
+                // Precision horizontal mixer faders
+                ctx.lineWidth = 1.45;
+                line(2.4, 5.4, 15.6, 5.4);
+                line(2.4, 12.6, 15.6, 12.6);
+                circ(6.4, 5.4, 1.85); ctx.fill();
+                circ(11.8, 12.6, 1.85); ctx.fill();
+                ctx.lineWidth = 1.5;
             } else if (k === "monitor") {
                 rrect(2, 3, 14, 9.4, 1.8); ctx.stroke();
                 line(6.4, 15.4, 11.6, 15.4); line(9, 12.4, 9, 15.4);
@@ -970,6 +1008,9 @@ Scope {
             } else if (k === "lock") {
                 rrect(3.6, 8, 10.8, 7.8, 2); ctx.stroke();
                 ctx.beginPath(); ctx.moveTo(6, 8); ctx.lineTo(6, 6); ctx.arc(9, 6, 3, PI, 0, false); ctx.lineTo(12, 8); ctx.stroke();
+            } else if (k === "unlock") {
+                rrect(3.6, 8.2, 10.8, 7.6, 2); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(6, 8.2); ctx.lineTo(6, 5.4); ctx.arc(9, 5.4, 3, PI, -0.75, false); ctx.stroke();
             } else if (k === "power") {
                 ctx.beginPath(); ctx.arc(9, 9.6, 6, -PI / 2 + 0.65, -PI / 2 - 0.65 + PI * 2, false); ctx.stroke();
                 line(9, 2.2, 9, 8.4);
@@ -1540,7 +1581,7 @@ Scope {
         MouseArea { id: tma; anchors.fill: parent; enabled: tile.clickable; hoverEnabled: true; onClicked: tile.clicked() }
     }
 
-    // Staggered Bento slot for the Left Hub: ColorOS 17 / Tahoe row-by-row spring entrance + ContourGlow cursor rim halo
+    // Staggered Bento slot for the Left Hub: fluid Tahoe row-by-row cascade + ContourGlow cursor rim halo
     component HubBento: Item {
         id: hb
         property int seq: 0
@@ -1552,11 +1593,18 @@ Scope {
         onSeqChanged: if (seq > 0) { ap = 0; hbIn.restart(); }
         SequentialAnimation {
             id: hbIn
-            PauseAnimation { duration: Math.min(140, hb.row * 24 + hb.col * 12) }
-            NumberAnimation { target: hb; property: "ap"; from: 0; to: 1; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.5 }
+            PauseAnimation { duration: Math.min(180, hb.row * 34 + hb.col * 16) }
+            NumberAnimation { target: hb; property: "ap"; from: 0; to: 1; duration: 460; easing.type: Easing.OutBack; easing.overshoot: 1.35 }
         }
-        transform: Translate { y: (1 - hb.ap) * 16 }
-        opacity: Math.max(0, Math.min(1, hb.ap * 1.8))
+        transform: [
+            Translate { y: (1 - hb.ap) * 14 },
+            Scale {
+                origin.x: hb.width * 0.5; origin.y: hb.height * 0.25
+                xScale: 0.965 + 0.035 * Math.min(1.04, hb.ap)
+                yScale: 0.965 + 0.035 * Math.min(1.04, hb.ap)
+            }
+        ]
+        opacity: Math.max(0, Math.min(1, hb.ap * 1.75))
         HoverHandler { id: hbHov }
         ContourGlow {
             z: 5
@@ -1567,186 +1615,245 @@ Scope {
         }
     }
 
-    // Sculpted 3D studio-lit Galaxy Buds 4 vector artwork on a 32×32 canvas:
-    //  * "budL" / "budR": Dual-faceted Samsung Blade-stem earbud + radial-lit acoustic bulb + glowing LED blade strip
-    //  * "case": Frosted glass dome clamshell charging case with 3D nested buds + satin ceramic body + jewel status LED
+    // Authentic 2026 Samsung Galaxy Buds4 studio-lit vector artwork (40×40 logical coordinate space):
+    //  * "budL" / "budR": Ergonomic sculpted open-fit pearl head + acoustic micro-port + sleek flat brushed stem with pinch groove
+    //  * "case": Signature flatter horizontal rectangular Buds4 clamshell case with translucent frosted dome lid showing both horizontal buds
     component BudsPodArt: Canvas {
         id: bpa
         property string kind: "case"         // "budL" | "case" | "budR"
         property color color: "#F5F5F7"
-        property color accentColor: "#38BDF8"
-        width: 28; height: 28
+        property color accentColor: "#30D158"
+        property bool dark: true
+        property bool connected: false
+        width: 34; height: 34
         antialiasing: true
         onKindChanged: requestPaint()
         onColorChanged: requestPaint()
         onAccentColorChanged: requestPaint()
+        onDarkChanged: requestPaint()
+        onConnectedChanged: requestPaint()
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
         onPaint: {
             var ctx = getContext("2d");
             ctx.reset();
-            var s = Math.min(width, height) / 32;
+            var s = Math.min(width, height) / 40;
             ctx.scale(s, s);
             ctx.lineCap = "round";
             ctx.lineJoin = "round";
 
-            // Subtle ambient studio depth shadow behind hardware inside the glass sphere
-            var bgSh = ctx.createRadialGradient(16, 17, 2, 16, 17.5, 13);
-            bgSh.addColorStop(0.0, Qt.rgba(0, 0, 0, 0.28));
-            bgSh.addColorStop(1.0, Qt.rgba(0, 0, 0, 0.0));
-            ctx.fillStyle = bgSh;
-            ctx.fillRect(0, 0, 32, 32);
+            function rrect(x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.lineTo(x + w - r, y);
+                ctx.arcTo(x + w, y, x + w, y + r, r);
+                ctx.lineTo(x + w, y + h - r);
+                ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+                ctx.lineTo(x + r, y + h);
+                ctx.arcTo(x, y + h, x, y + h - r, r);
+                ctx.lineTo(x, y + r);
+                ctx.arcTo(x, y, x + r, y, r);
+                ctx.closePath();
+            }
+
+            // Soft grounded studio contact shadow
+            var sh = ctx.createRadialGradient(20, 31.5, 1.5, 20, 31.5, 13.5);
+            sh.addColorStop(0.0, Qt.rgba(0, 0, 0, dark ? 0.34 : 0.16));
+            sh.addColorStop(1.0, Qt.rgba(0, 0, 0, 0.0));
+            ctx.save();
+            ctx.translate(20, 32.5);
+            ctx.scale(1.15, 0.32);
+            ctx.beginPath();
+            ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+            ctx.restore();
+            ctx.fillStyle = sh;
+            ctx.fill();
 
             if (kind === "case") {
-                // 1. Frosted translucent top clamshell dome lid with 3D studio sheen
-                var lidGrad = ctx.createLinearGradient(6.5, 6.0, 25.5, 15.5);
-                lidGrad.addColorStop(0.0, Qt.rgba(color.r, color.g, color.b, 0.34));
-                lidGrad.addColorStop(0.5, Qt.rgba(color.r, color.g, color.b, 0.14));
-                lidGrad.addColorStop(1.0, Qt.rgba(color.r, color.g, color.b, 0.22));
+                // ── Galaxy Buds4 Horizontal Translucent-Lid Rectangular Squircle Case ──
+                // 1. Translucent frosted glass top dome lid (shows horizontal cradled buds underneath)
+                var lidGrad = ctx.createLinearGradient(5.5, 9.5, 34.5, 21.0);
+                lidGrad.addColorStop(0.0, Qt.rgba(1, 1, 1, dark ? 0.34 : 0.56));
+                lidGrad.addColorStop(0.45, Qt.rgba(color.r, color.g, color.b, dark ? 0.14 : 0.22));
+                lidGrad.addColorStop(1.0, Qt.rgba(color.r, color.g, color.b, dark ? 0.24 : 0.32));
                 ctx.beginPath();
-                ctx.moveTo(6.3, 15.2);
-                ctx.lineTo(6.3, 11.6);
-                ctx.bezierCurveTo(6.3, 7.3, 10.1, 5.9, 16.0, 5.9);
-                ctx.bezierCurveTo(21.9, 5.9, 25.7, 7.3, 25.7, 11.6);
-                ctx.lineTo(25.7, 15.2);
+                ctx.moveTo(5.8, 20.6);
+                ctx.lineTo(5.8, 15.2);
+                ctx.bezierCurveTo(5.8, 10.9, 9.2, 9.6, 20.0, 9.6);
+                ctx.bezierCurveTo(30.8, 9.6, 34.2, 10.9, 34.2, 15.2);
+                ctx.lineTo(34.2, 20.6);
                 ctx.closePath();
                 ctx.fillStyle = lidGrad;
                 ctx.fill();
-                ctx.lineWidth = 1.25;
-                ctx.strokeStyle = Qt.rgba(color.r, color.g, color.b, 0.68);
+
+                // 2. Two Galaxy Buds4 silhouettes lying horizontally side-by-side beneath clear lid
+                ctx.save();
+                ctx.clip();
+                // Left horizontal bud inside cradle
+                var cbL = ctx.createLinearGradient(9.2, 13.2, 18.6, 19.0);
+                cbL.addColorStop(0.0, Qt.rgba(1, 1, 1, 0.82));
+                cbL.addColorStop(1.0, Qt.rgba(color.r * 0.85, color.g * 0.87, color.b * 0.92, 0.52));
+                rrect(9.0, 14.3, 9.2, 3.6, 1.8);
+                ctx.fillStyle = cbL;
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(11.3, 15.7, 2.35, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Right horizontal bud inside cradle
+                var cbR = ctx.createLinearGradient(30.8, 13.2, 21.4, 19.0);
+                cbR.addColorStop(0.0, Qt.rgba(1, 1, 1, 0.82));
+                cbR.addColorStop(1.0, Qt.rgba(color.r * 0.85, color.g * 0.87, color.b * 0.92, 0.52));
+                rrect(21.8, 14.3, 9.2, 3.6, 1.8);
+                ctx.fillStyle = cbR;
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(28.7, 15.7, 2.35, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Diagonal glass reflection across the clear lid
+                var sheen = ctx.createLinearGradient(8.0, 9.2, 22.0, 18.5);
+                sheen.addColorStop(0.0, Qt.rgba(1, 1, 1, 0.34));
+                sheen.addColorStop(0.55, Qt.rgba(1, 1, 1, 0.06));
+                sheen.addColorStop(1.0, Qt.rgba(1, 1, 1, 0.0));
+                ctx.fillStyle = sheen;
+                ctx.fillRect(5, 9, 30, 12);
+                ctx.restore();
+
+                // Lid hairline contour + top specular rim
+                ctx.beginPath();
+                ctx.moveTo(5.8, 20.6);
+                ctx.lineTo(5.8, 15.2);
+                ctx.bezierCurveTo(5.8, 10.9, 9.2, 9.6, 20.0, 9.6);
+                ctx.bezierCurveTo(30.8, 9.6, 34.2, 10.9, 34.2, 15.2);
+                ctx.lineTo(34.2, 20.6);
+                ctx.lineWidth = 1.15;
+                ctx.strokeStyle = Qt.rgba(1, 1, 1, dark ? 0.52 : 0.78);
                 ctx.stroke();
 
-                // Top dome specular glass reflection arc
+                // 3. Lower flatter horizontal satin-ceramic charging body
+                var bodyGrad = ctx.createLinearGradient(20, 20.4, 20, 31.8);
+                bodyGrad.addColorStop(0.0, Qt.rgba(1, 1, 1, dark ? 0.97 : 1.0));
+                bodyGrad.addColorStop(0.58, Qt.rgba(color.r * 0.92, color.g * 0.93, color.b * 0.96, 0.95));
+                bodyGrad.addColorStop(1.0, Qt.rgba(color.r * 0.72, color.g * 0.74, color.b * 0.80, 0.96));
                 ctx.beginPath();
-                ctx.moveTo(9.2, 8.6);
-                ctx.bezierCurveTo(11.6, 7.0, 20.4, 7.0, 22.8, 8.6);
-                ctx.lineWidth = 0.95;
-                ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.55);
-                ctx.stroke();
-
-                // 2. Two 3D-shaded nested earbud heads visible beneath the clear dome lid
-                var cradlePositions = [11.8, 20.2];
-                for (var bi = 0; bi < 2; bi++) {
-                    var bx = cradlePositions[bi];
-                    var bGrad = ctx.createRadialGradient(bx - 0.8, 10.8, 0.4, bx, 11.5, 3.2);
-                    bGrad.addColorStop(0.0, Qt.rgba(1, 1, 1, 0.85));
-                    bGrad.addColorStop(1.0, Qt.rgba(color.r, color.g, color.b, 0.38));
-                    ctx.save();
-                    ctx.translate(bx, 11.5);
-                    ctx.scale(1.25, 0.95);
-                    ctx.beginPath();
-                    ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
-                    ctx.restore();
-                    ctx.fillStyle = bGrad;
-                    ctx.fill();
-                }
-
-                // 3. Lower sculpted satin-ceramic squircle charging body
-                var bodyGrad = ctx.createLinearGradient(16, 15.2, 16, 26.5);
-                bodyGrad.addColorStop(0.0, Qt.rgba(1, 1, 1, 0.98));
-                bodyGrad.addColorStop(0.55, Qt.rgba(color.r, color.g, color.b, 0.90));
-                bodyGrad.addColorStop(1.0, Qt.rgba(color.r * 0.78, color.g * 0.80, color.b * 0.85, 0.88));
-                ctx.beginPath();
-                ctx.moveTo(5.9, 15.2);
-                ctx.lineTo(26.1, 15.2);
-                ctx.lineTo(26.1, 20.8);
-                ctx.bezierCurveTo(26.1, 24.8, 23.0, 26.4, 16.0, 26.4);
-                ctx.bezierCurveTo(9.0, 26.4, 5.9, 24.8, 5.9, 20.8);
+                ctx.moveTo(5.4, 20.6);
+                ctx.lineTo(34.6, 20.6);
+                ctx.lineTo(34.6, 25.8);
+                ctx.bezierCurveTo(34.6, 29.8, 31.2, 31.4, 20.0, 31.4);
+                ctx.bezierCurveTo(8.8, 31.4, 5.4, 29.8, 5.4, 25.8);
                 ctx.closePath();
                 ctx.fillStyle = bodyGrad;
                 ctx.fill();
 
-                // Precision clamshell seam + subtle lip highlight
+                // Clamshell parting seam & subtle top edge highlight
                 ctx.beginPath();
-                ctx.moveTo(6.4, 15.2);
-                ctx.lineTo(25.6, 15.2);
-                ctx.lineWidth = 1.05;
-                ctx.strokeStyle = Qt.rgba(0, 0, 0, 0.34);
+                ctx.moveTo(5.8, 20.6);
+                ctx.lineTo(34.2, 20.6);
+                ctx.lineWidth = 1.0;
+                ctx.strokeStyle = Qt.rgba(0, 0, 0, dark ? 0.34 : 0.18);
                 ctx.stroke();
+
                 ctx.beginPath();
-                ctx.moveTo(7.0, 16.2);
-                ctx.lineTo(25.0, 16.2);
+                ctx.moveTo(6.8, 21.6);
+                ctx.lineTo(33.2, 21.6);
                 ctx.lineWidth = 0.7;
-                ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.55);
+                ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.62);
                 ctx.stroke();
 
-                // 4. Front jewel-cut glowing status LED + soft caustic halo
-                var ledHalo = ctx.createRadialGradient(16.0, 20.7, 0.4, 16.0, 20.7, 4.2);
-                ledHalo.addColorStop(0.0, Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.55));
-                ledHalo.addColorStop(1.0, Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.0));
-                ctx.fillStyle = ledHalo;
+                // 4. Precision recessed front jewel LED (subtle neutral in standby, soft glow when connected)
+                var ledC = connected ? accentColor : Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.68);
+                if (connected) {
+                    var halo = ctx.createRadialGradient(20.0, 26.0, 0.3, 20.0, 26.0, 4.4);
+                    halo.addColorStop(0.0, Qt.rgba(ledC.r, ledC.g, ledC.b, 0.45));
+                    halo.addColorStop(1.0, Qt.rgba(ledC.r, ledC.g, ledC.b, 0.0));
+                    ctx.fillStyle = halo;
+                    ctx.beginPath();
+                    ctx.arc(20.0, 26.0, 4.4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
                 ctx.beginPath();
-                ctx.arc(16.0, 20.7, 4.2, 0, Math.PI * 2);
+                ctx.arc(20.0, 26.0, 1.45, 0, Math.PI * 2);
+                ctx.fillStyle = ledC;
                 ctx.fill();
-
                 ctx.beginPath();
-                ctx.arc(16.0, 20.7, 1.55, 0, Math.PI * 2);
-                ctx.fillStyle = accentColor;
-                ctx.fill();
-                ctx.beginPath();
-                ctx.arc(15.5, 20.2, 0.55, 0, Math.PI * 2);
-                ctx.fillStyle = Qt.rgba(1, 1, 1, 0.85);
+                ctx.arc(19.55, 25.55, 0.48, 0, Math.PI * 2);
+                ctx.fillStyle = Qt.rgba(1, 1, 1, 0.82);
                 ctx.fill();
             } else {
-                // "budL" or mirrored "budR"
+                // ── Galaxy Buds4 Sculpted Open-Fit Earbud ("budL" or mirrored "budR") ──
                 if (kind === "budR") {
-                    ctx.translate(32, 0);
+                    ctx.translate(40, 0);
                     ctx.scale(-1, 1);
                 }
 
-                // 1. Translucent silicone ear-tip cushion (angled inward toward ear canal)
-                var tipGrad = ctx.createRadialGradient(20.6, 9.2, 0.4, 20.4, 9.8, 3.6);
-                tipGrad.addColorStop(0.0, Qt.rgba(color.r, color.g, color.b, 0.62));
-                tipGrad.addColorStop(1.0, Qt.rgba(color.r, color.g, color.b, 0.26));
-                ctx.save();
-                ctx.translate(20.4, 9.8);
-                ctx.rotate(0.28);
-                ctx.scale(1.15, 0.92);
+                // 1. Sleek flat brushed-satin Buds4 stem (cleaner, flatter, rounded bottom tip)
+                var stemGrad = ctx.createLinearGradient(11.8, 14.5, 19.2, 16.2);
+                stemGrad.addColorStop(0.0, Qt.rgba(1, 1, 1, 0.99));
+                stemGrad.addColorStop(0.48, Qt.rgba(color.r * 0.93, color.g * 0.94, color.b * 0.97, 0.96));
+                stemGrad.addColorStop(1.0, Qt.rgba(color.r * 0.72, color.g * 0.75, color.b * 0.81, 0.94));
                 ctx.beginPath();
-                ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
-                ctx.restore();
-                ctx.fillStyle = tipGrad;
-                ctx.fill();
-
-                // 2. Studio-lit 3D ergonomic acoustic bulb
-                var bulbGrad = ctx.createRadialGradient(14.2, 8.2, 0.8, 15.6, 10.6, 6.8);
-                bulbGrad.addColorStop(0.0, Qt.rgba(1, 1, 1, 0.99));
-                bulbGrad.addColorStop(0.6, Qt.rgba(color.r, color.g, color.b, 0.92));
-                bulbGrad.addColorStop(1.0, Qt.rgba(color.r * 0.72, color.g * 0.75, color.b * 0.82, 0.90));
-                ctx.beginPath();
-                ctx.moveTo(11.0, 8.8);
-                ctx.bezierCurveTo(11.0, 5.5, 15.7, 5.1, 18.9, 7.4);
-                ctx.bezierCurveTo(21.3, 9.2, 20.8, 13.0, 17.6, 14.4);
-                ctx.bezierCurveTo(15.2, 15.4, 12.1, 14.2, 11.3, 12.0);
+                ctx.moveTo(13.0, 13.0);
+                ctx.lineTo(18.0, 13.9);
+                ctx.lineTo(16.1, 31.4);
+                ctx.bezierCurveTo(15.9, 32.8, 14.6, 33.4, 13.3, 33.2);
+                ctx.bezierCurveTo(12.1, 33.0, 11.4, 32.1, 11.6, 30.8);
                 ctx.closePath();
-                ctx.fillStyle = bulbGrad;
+                ctx.fillStyle = stemGrad;
                 ctx.fill();
 
-                // 3. Dual-faceted Samsung "Blade" stem (sunlit left bevel + sculpted satin right bevel)
+                // Subtle sculpted Buds4 pinch-control indent along lower flat stem face
                 ctx.beginPath();
-                ctx.moveTo(11.1, 10.5);
-                ctx.lineTo(13.1, 11.4);
-                ctx.lineTo(11.0, 25.8);
-                ctx.bezierCurveTo(10.3, 26.3, 9.6, 25.9, 9.6, 24.9);
-                ctx.closePath();
-                ctx.fillStyle = Qt.rgba(1, 1, 1, 0.98);
-                ctx.fill();
-
-                ctx.beginPath();
-                ctx.moveTo(13.1, 11.4);
-                ctx.lineTo(14.9, 12.2);
-                ctx.lineTo(12.3, 25.4);
-                ctx.bezierCurveTo(12.0, 26.3, 11.4, 26.2, 11.0, 25.8);
-                ctx.closePath();
-                ctx.fillStyle = Qt.rgba(color.r * 0.76, color.g * 0.79, color.b * 0.86, 0.92);
-                ctx.fill();
-
-                // 4. Luminous mode-reactive Blade Light strip along the faceted ridge
-                ctx.beginPath();
-                ctx.moveTo(12.9, 12.2);
-                ctx.lineTo(11.1, 24.6);
+                ctx.moveTo(14.5, 19.0);
+                ctx.lineTo(13.7, 27.2);
                 ctx.lineWidth = 1.15;
-                ctx.strokeStyle = Qt.rgba(accentColor.r, accentColor.g, accentColor.b, 0.82);
+                ctx.strokeStyle = Qt.rgba(0, 0, 0, dark ? 0.16 : 0.12);
+                ctx.stroke();
+
+                // Crisp left specular highlight along stem spine
+                ctx.beginPath();
+                ctx.moveTo(13.2, 14.8);
+                ctx.lineTo(12.2, 30.0);
+                ctx.lineWidth = 0.8;
+                ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.72);
+                ctx.stroke();
+
+                // 2. Sculpted ergonomic pearl acoustic head
+                var headGrad = ctx.createRadialGradient(17.4, 10.6, 1.0, 19.6, 13.4, 8.6);
+                headGrad.addColorStop(0.0, Qt.rgba(1, 1, 1, 1.0));
+                headGrad.addColorStop(0.55, Qt.rgba(color.r * 0.94, color.g * 0.95, color.b * 0.98, 0.96));
+                headGrad.addColorStop(1.0, Qt.rgba(color.r * 0.72, color.g * 0.75, color.b * 0.82, 0.95));
+                ctx.beginPath();
+                ctx.moveTo(13.0, 12.6);
+                ctx.bezierCurveTo(12.8, 7.6, 18.6, 6.4, 23.6, 8.8);
+                ctx.bezierCurveTo(27.8, 10.8, 28.4, 15.8, 24.4, 18.2);
+                ctx.bezierCurveTo(21.2, 20.0, 16.2, 18.6, 14.2, 15.8);
+                ctx.closePath();
+                ctx.fillStyle = headGrad;
+                ctx.fill();
+
+                // 3. Acoustic speaker outlet & pressure vent detail (adds unmistakable realism!)
+                ctx.save();
+                ctx.translate(24.0, 13.5);
+                ctx.rotate(0.24);
+                ctx.scale(0.82, 1.25);
+                ctx.beginPath();
+                ctx.arc(0, 0, 2.35, 0, Math.PI * 2);
+                ctx.fillStyle = Qt.rgba(0.10, 0.11, 0.14, 0.78);
+                ctx.fill();
+                ctx.restore();
+
+                // Tiny upper acoustic relief vent pill
+                rrect(16.8, 10.2, 3.4, 1.35, 0.65);
+                ctx.fillStyle = Qt.rgba(0.12, 0.13, 0.16, 0.45);
+                ctx.fill();
+
+                // Specular top-crown studio highlight on earbud head
+                ctx.beginPath();
+                ctx.moveTo(15.2, 9.8);
+                ctx.bezierCurveTo(17.4, 8.0, 21.0, 8.0, 23.2, 9.4);
+                ctx.lineWidth = 0.85;
+                ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.68);
                 ctx.stroke();
             }
         }
@@ -2517,8 +2624,22 @@ Scope {
     // Discord Voice state
     property var discordState: ({
         running: false, inCall: false, channel: "Offline",
-        muted: false, deafened: false
+        muted: false, deafened: false, micVolume: 0.7, voiceVolume: 1.0
     })
+    property bool preDeafenMuted: false
+    property bool hubMixExpanded: false
+    property real pendingVoiceVol: -1
+    Timer {
+        id: voiceVolSaveT
+        interval: 120
+        onTriggered: {
+            if (root.pendingVoiceVol >= 0) {
+                Quickshell.execDetached(["python3", root.discordCtlScript, "set-voice-vol", root.pendingVoiceVol.toFixed(2)]);
+                root.pendingVoiceVol = -1;
+                hubSyncT.restart();
+            }
+        }
+    }
     function refreshDiscord() { if (!hubDiscordProc.running) hubDiscordProc.running = true; }
     Process {
         id: hubDiscordProc
@@ -2556,13 +2677,36 @@ Scope {
         if (subcmd === "toggle-deaf") {
             var targetDeaf = !next.deafened;
             next.deafened = targetDeaf;
-            if (targetDeaf) next.muted = true;
+            if (targetDeaf) {
+                root.preDeafenMuted = !!root.discordState.muted;
+                next.muted = true;
+            } else {
+                next.muted = root.preDeafenMuted;
+            }
             root.discordState = next;
             var outs = root.discordOutNodes;
             for (var j = 0; j < outs.length; j++) if (outs[j] && outs[j].audio) outs[j].audio.muted = targetDeaf;
-            if (targetDeaf && root.micSource && root.micSource.audio) root.micSource.audio.muted = true;
+            if (targetDeaf) {
+                if (root.micSource && root.micSource.audio) root.micSource.audio.muted = true;
+                var insD = root.discordInNodes;
+                for (var id = 0; id < insD.length; id++) if (insD[id] && insD[id].audio) insD[id].audio.muted = true;
+            } else if (!root.preDeafenMuted) {
+                if (root.micSource && root.micSource.audio) root.micSource.audio.muted = false;
+                var insU = root.discordInNodes;
+                for (var iu = 0; iu < insU.length; iu++) if (insU[iu] && insU[iu].audio) insU[iu].audio.muted = false;
+            }
             Quickshell.execDetached(["python3", root.discordCtlScript, "toggle-deaf", targetDeaf ? "1" : "0"]);
             hubSyncT.restart();
+            return;
+        }
+        if (subcmd === "set-voice-vol") {
+            var vv = Math.max(0, Math.min(1.5, Number(arg)));
+            next.voiceVolume = Math.round(vv * 100) / 100;
+            root.discordState = next;
+            var outsV = root.discordOutNodes;
+            for (var iv = 0; iv < outsV.length; iv++) if (outsV[iv] && outsV[iv].audio) outsV[iv].audio.volume = vv;
+            root.pendingVoiceVol = vv;
+            voiceVolSaveT.restart();
             return;
         }
         var cmd = ["python3", root.discordCtlScript, subcmd];
@@ -2573,9 +2717,10 @@ Scope {
 
     // Earbuds & 360 Spatial Audio state (0 ms optimistic updates + async RFCOMM/PipeWire dispatch)
     property double lastEarbudsActMs: 0
+    property bool earbudsConnecting: false
     property var earbudsState: ({
         connected: false, name: "Wireless Buds", mac: "", brand: "Bluetooth Audio", driver: "samsung-buds",
-        codec: "Standby", battery: { left: null, right: null, case: null },
+        codec: "Standby", battery: { left: null, right: null, case: null }, batteryLive: false,
         noiseControl: "anc", supportedModes: ["off", "ambient", "adaptive", "anc"],
         eqPreset: "Dynamic", supportedEq: ["Normal", "Bass Boost", "Soft", "Dynamic", "Clear", "Treble Boost"],
         spatial360: false, touchLock: false, lowLatency: false, devices: []
@@ -2636,6 +2781,7 @@ Scope {
             hubSyncT.restart();
             return;
         }
+        if (subcmd === "connect") root.earbudsConnecting = true;
         var cmd = ["python3", root.earbudsCtlScript, subcmd];
         if (arg !== undefined) cmd.push(String(arg));
         hubEarbudsActProc.command = cmd;
@@ -2643,8 +2789,10 @@ Scope {
     }
     Process {
         id: hubEarbudsActProc
+        onExited: root.earbudsConnecting = false
         stdout: StdioCollector {
             onStreamFinished: {
+                root.earbudsConnecting = false;
                 try {
                     var o = JSON.parse(text.trim());
                     if (o && typeof o === "object" && o.name !== undefined) root.earbudsState = o;
@@ -6130,10 +6278,13 @@ Scope {
                                     color: bpal.fg
                                 }
                                 Rectangle {
-                                    visible: mt.modelData.id === "hub" && (root.discordState.inCall || root.earbudsState.connected)
+                                    visible: mt.modelData.id === "hub" && (root.discordState.inCall || root.earbudsState.connected || root.earbudsConnecting)
                                     x: parent.width - 7; y: 5
                                     width: 5; height: 5; radius: 2.5
-                                    color: root.discordState.inCall ? "#30D158" : "#0A84FF"
+                                    color: root.discordState.inCall
+                                           ? (root.discordState.muted ? "#FF453A" : "#30D158")
+                                           : "#0A84FF"
+                                    Behavior on color { ColorAnimation { duration: 240; easing.type: Easing.OutCubic } }
                                 }
                                 Glyph {
                                     visible: mt.modelData.id === "apple" && root.barLogoMode === "arch"
@@ -6505,42 +6656,41 @@ Scope {
                     }
                 }
 
-                // ═════════════ LEFT-SIDE LIQUID GLASS HUB (TAHOE BENTO DASHBOARD) ═════════════
-                // Built on the exact same architecture as MacShell's Control Center (`cc`):
-                // No opaque wrapper box — every tile, capsule, pill, and slider knob is its own independent piece of Liquid Glass (`CCTile` / `CCBtn` / `CCPill` / `CCSlider`)
-                // refracting the live windows + wallpaper directly beneath it, with staggered spring entrance, `MorphText`, and `ContourGlow`.
+                // ═════════════ LEFT-SIDE LIQUID GLASS HUB (MACOS TAHOE AUDIO & COMMS HUB) ═════════════
+                // Built on the exact same optical Liquid Glass pipeline (`ccg` / `CCTile` / `CCBtn` / `CCPill` / `CCSlider`)
+                // and Apple `Spring` physics as MacShell's Control Center — zero opaque wrapper box, 0% idle CPU repaints.
                 Item {
                     id: hubPop
                     z: 10
-                    width: 336
+                    width: 332
                     height: hubCol.height
                     x: 10
-                    y: root.barH + 6
+                    y: root.barH + 8
 
                     readonly property bool opening: ui.pop === "hub"
                     property int openSeq: 0
-                    property real openT: opening ? 1 : 0
-                    Behavior on openT {
-                        NumberAnimation {
-                            duration: hubPop.opening ? 500 : 150
-                            easing.type: hubPop.opening ? Easing.OutBack : Easing.OutCubic
-                            easing.overshoot: 1.5
-                        }
+                    Spring {
+                        id: hubOpenSp
+                        target: hubPop.opening ? 1 : 0
+                        response: hubPop.opening ? 0.36 : 0.19
+                        damping: hubPop.opening ? 0.80 : 1.0
+                        animated: !root.reduceMotion
                     }
-                    opacity: Math.max(0, Math.min(1, openT * 2.2))
-                    visible: opacity > 0
-                    scale: root.barPopupScale * (0.94 + 0.06 * Math.min(1.0, openT))
+                    readonly property real openT: hubOpenSp.value
+                    opacity: Math.max(0, Math.min(1, openT * 2.1))
+                    visible: opacity > 0.002
+                    scale: root.barPopupScale * (0.94 + 0.06 * Math.min(1.03, openT))
                     transformOrigin: Item.TopLeft
 
-                    // Focus-pull morph blur: starts out of focus and sharpens to crisp text as it settles
-                    readonly property real blurAmt: Math.pow(Math.max(0, 1 - Math.min(1, openT)), 1.4)
-                    readonly property bool morphing: openT > 0.002 && Math.abs(openT - 1) > 0.002
+                    // Focus-pull morph blur: only active while opening/closing so resting text is retina-crisp
+                    readonly property real blurAmt: Math.pow(Math.max(0, 1 - Math.min(1, openT)), 1.35)
+                    readonly property bool morphing: openT > 0.003 && Math.abs(openT - 1) > 0.003
                     layer.enabled: morphing
                     layer.smooth: true
                     layer.effect: MultiEffect {
                         blurEnabled: true
-                        blurMax: 40
-                        blur: hubPop.blurAmt * 0.85
+                        blurMax: 38
+                        blur: hubPop.blurAmt * 0.82
                         autoPaddingEnabled: true
                     }
                     onOpeningChanged: {
@@ -6549,15 +6699,16 @@ Scope {
                             hubPop.refreshGlass();
                             if (barHover && screenSnap) screenSnap.grab();
                             if (root.sampleWallpaperColor) root.sampleWallpaperColor();
+                            root.refreshHubAll();
                         }
                     }
 
-                    // Live 2-pass Gaussian backdrop capture scaled around TopLeft (identical optical glass pipeline to `cc`)
+                    // Live 2-pass Gaussian backdrop capture scaled around TopLeft (exact optical pipeline of `cc`)
                     property bool glassFlip: false
                     readonly property real capLeft: Math.max(0, hubPop.x - 64)
                     readonly property real capTop: Math.max(0, hubPop.y - 64)
                     readonly property real capW: Math.min(ui.width - capLeft, hubPop.width + 128)
-                    readonly property real capH: Math.min(ui.height - capTop, Math.max(200, hubPop.height) + 128)
+                    readonly property real capH: Math.min(ui.height - capTop, Math.max(260, hubPop.height) + 128)
                     readonly property rect capLocal: Qt.rect(capLeft, capTop, capW, capH)
                     readonly property real capS: root.barPopupScale
                     readonly property rect capScreen: Qt.rect(hubPop.x + (capLocal.x - hubPop.x) * capS,
@@ -6589,7 +6740,7 @@ Scope {
                         id: hubSrc
                         sourceItem: hubPop.glassFlip ? null : ui.glassSrc
                         hideSource: true
-                        live: true
+                        live: hubPop.visible
                         visible: false
                         sourceRect: hubPop.capScreen
                     }
@@ -6606,7 +6757,7 @@ Scope {
                     ShaderEffectSource {
                         id: hubBlur
                         sourceItem: hubBlurFx
-                        live: true
+                        live: hubPop.visible
                         visible: false
                     }
                     MultiEffect {
@@ -6622,9 +6773,10 @@ Scope {
                     ShaderEffectSource {
                         id: hubBlur2
                         sourceItem: (hubg.blur * hubg.blurMul) * 1.4 / 64.0 > 1.0 ? hubBlur2Fx : null
-                        live: true
+                        live: hubPop.visible
                         visible: false
                     }
+                    // Pure Control Center Liquid Glass context (identical material parameters to `ccg`)
                     GlassCtx {
                         id: hubg
                         src: (blur * blurMul) * 1.4 / 64.0 > 1.0 ? hubBlur2 : hubBlur
@@ -6632,13 +6784,13 @@ Scope {
                         frame: ui
                         liquid: root.liquidActive
                         shaderUrl: root.glassShaderUrl
-                        dark: root.panelDarkMode
-                        tint: root.panelDarkMode ? Math.max(root.glassOpacity, 0.55) : root.glassOpacity
-                        strength: 0.55 * root.glassLiquid
-                        rim: root.glassRim
+                        dark: root.ccDark
+                        tint: root.ccStyle === "macos" ? root.glassOpacity * 0.30 : root.glassOpacity
+                        strength: root.ccStyle === "macos" ? root.glassLiquid * 0.30 : root.glassLiquid
+                        rim: root.ccStyle === "macos" ? root.glassRim * 0.10 : root.glassRim * 0.25
                         rimTint: 1
-                        ringW: 1.4
-                        menuDepth: true
+                        ringW: 0
+                        menuDepth: false
                         borderTint: root.menuBorderColor
                         borderAmount: 1
                         whiteEdge: false
@@ -6648,23 +6800,22 @@ Scope {
                         onFailed: root.glassState = "failed"
                     }
 
-                    // Swallow clicks inside the Bento grid gaps so clicking between two tiles doesn't dismiss the dashboard
+                    // Swallow clicks inside the floating grid gaps so clicking between tiles doesn't dismiss the hub
                     MouseArea { anchors.fill: parent }
 
                     Column {
                         id: hubCol
                         width: parent.width
-                        spacing: 8
+                        spacing: 10
                         readonly property real halfW: (width - 8) / 2
 
                         // ════════════════════════════════════════════════════════════════
-                        // BENTO ROW 0: DISCORD VOICE CAPSULE PAIR (MIC MUTE + DEAFEN/FOCUS)
+                        // ROW 0: DISCORD VOICE COMMS CAPSULES (MIC MUTE + CALL AUDIO/FOCUS)
                         // ════════════════════════════════════════════════════════════════
                         Row {
                             width: parent.width
                             spacing: 8
 
-                            // Left Capsule: Discord Mic Mute (exact Control Center 2-cell tile geometry)
                             HubBento {
                                 seq: hubPop.openSeq; row: 0; col: 0; cornerR: 33
                                 width: hubCol.halfW; height: 66
@@ -6688,15 +6839,15 @@ Scope {
                                         onTint: "#FF453A"
                                     }
                                     Column {
-                                        x: 60; anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width - 72
+                                        x: 58; anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 68
                                         spacing: 1
                                         Row {
                                             spacing: 5
                                             Text {
                                                 text: "Discord Mic"
                                                 color: dcMicTile.fg
-                                                font.family: root.fontForWeight(Font.DemiBold, ccPal.fam)
+                                                font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
                                                 font.pixelSize: 13; font.weight: Font.DemiBold
                                             }
                                             Rectangle {
@@ -6704,20 +6855,30 @@ Scope {
                                                 width: 6; height: 6; radius: 3
                                                 color: root.discordState.muted ? "#FF453A" : "#30D158"
                                                 anchors.verticalCenter: parent.verticalCenter
+                                                SequentialAnimation on opacity {
+                                                    running: hubPop.visible && root.discordState.inCall && !root.discordState.muted
+                                                    loops: Animation.Infinite
+                                                    NumberAnimation { to: 0.38; duration: 950; easing.type: Easing.InOutSine }
+                                                    NumberAnimation { to: 1.0; duration: 950; easing.type: Easing.InOutSine }
+                                                }
                                             }
                                         }
                                         MorphText {
                                             animateWidth: false; duration: 320
                                             width: parent.width; elide: Text.ElideRight
-                                            text: root.discordState.muted ? "Muted" : (root.discordState.inCall ? "Voice Live" : (root.discordState.running ? "Standby" : "Offline"))
+                                            text: root.discordState.muted
+                                                  ? "Muted"
+                                                  : (root.discordState.inCall
+                                                     ? (root.discordState.channel || "Voice Live")
+                                                     : (root.discordState.running ? "Standby" : "Offline"))
                                             color: dcMicTile.fg2
-                                            font.family: root.fontForWeight(Font.Normal, ccPal.fam); font.pixelSize: 12
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.weight: Font.DemiBold; font.pixelSize: 12
                                         }
                                     }
                                 }
                             }
 
-                            // Right Capsule: Deafen + Right-Edge Focus/Launch Arrow (exact `cWifi` / `cBt` pattern)
                             HubBento {
                                 seq: hubPop.openSeq; row: 0; col: 1; cornerR: 33
                                 width: hubCol.halfW; height: 66
@@ -6741,36 +6902,53 @@ Scope {
                                         onTint: "#FF453A"
                                     }
                                     Column {
-                                        x: 60; anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width - 88
+                                        x: 58; anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 86
                                         spacing: 1
                                         Text {
                                             width: parent.width; elide: Text.ElideRight
                                             text: "Call Audio"
                                             color: dcDeafTile.fg
-                                            font.family: root.fontForWeight(Font.DemiBold, ccPal.fam)
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
                                             font.pixelSize: 13; font.weight: Font.DemiBold
                                         }
                                         MorphText {
                                             animateWidth: false; duration: 320
                                             width: parent.width; elide: Text.ElideRight
-                                            text: root.discordState.deafened ? "Deafened" : (root.discordState.running ? "Active" : "Launch")
+                                            text: root.discordState.deafened
+                                                  ? "Deafened"
+                                                  : (root.discordState.inCall
+                                                     ? ("Live · " + Math.round((root.discordState.voiceVolume !== undefined ? root.discordState.voiceVolume : 1.0) * 100) + "%")
+                                                     : (root.discordState.running ? "Active" : "Launch"))
                                             color: dcDeafTile.fg2
-                                            font.family: root.fontForWeight(Font.Normal, ccPal.fam); font.pixelSize: 12
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.weight: Font.DemiBold; font.pixelSize: 12
                                         }
                                     }
-                                    // Right-edge chevron opens/focuses Vesktop (just like Wi-Fi/BT arrow zone in Control Center)
-                                    Glyph {
-                                        anchors.right: parent.right; anchors.rightMargin: 13
+                                    // Right-edge focus / launch zone (matches Control Center Wi-Fi / Bluetooth arrow zone)
+                                    Item {
+                                        anchors.right: parent.right; anchors.rightMargin: 8
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: 11; height: 11
-                                        kind: "chevR"
-                                        color: dcFocusMa.containsMouse ? ccPal.fg : ccPal.fg2
+                                        width: 24; height: 24
+                                        Rectangle {
+                                            anchors.fill: parent; radius: 12
+                                            color: dcFocusMa.containsMouse
+                                                   ? (ccPal.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08))
+                                                   : "transparent"
+                                            Behavior on color { ColorAnimation { duration: 180 } }
+                                        }
+                                        Glyph {
+                                            anchors.centerIn: parent
+                                            width: 10; height: 10
+                                            kind: "chevR"
+                                            color: dcFocusMa.containsMouse ? ccPal.fg : ccPal.fg2
+                                        }
                                     }
                                     MouseArea {
                                         id: dcFocusMa
                                         x: parent.width - 36; width: 36; height: parent.height
                                         hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
                                         onClicked: root.discordAction("focus")
                                     }
                                 }
@@ -6778,825 +6956,455 @@ Scope {
                         }
 
                         // ════════════════════════════════════════════════════════════════
-                        // BENTO ROW 1: GALAXY BUDS 4 WATERY ORBITAL & LIQUID GLASS HERO STAGE
+                        // ROW 1: GALAXY BUDS4 LIQUID GLASS HARDWARE SHOWCASE & NOISE CONTROL
                         // ════════════════════════════════════════════════════════════════
                         HubBento {
                             id: budsHeroSlot
-                            seq: hubPop.openSeq; row: 1; col: 0; cornerR: 30
-                            width: parent.width; height: 248
+                            seq: hubPop.openSeq; row: 1; col: 0; cornerR: 28
+                            width: parent.width; height: 242
 
                             readonly property string ncMode: root.earbudsState.noiseControl || "anc"
-                            property color modeColor: ncMode === "anc" ? "#38BDF8" : (ncMode === "ambient" ? "#34D399" : (ncMode === "adaptive" ? "#A78BFA" : "#94A3B8"))
-                            property color modeColor2: ncMode === "anc" ? "#6366F1" : (ncMode === "ambient" ? "#2DD4BF" : (ncMode === "adaptive" ? "#F472B6" : "#64748B"))
+                            property color modeColor: ncMode === "anc" ? "#0A84FF"
+                                                    : (ncMode === "ambient" ? "#30D158"
+                                                    : (ncMode === "adaptive" ? "#BF5AF2" : "#8E8E93"))
                             Behavior on modeColor { ColorAnimation { duration: 420; easing.type: Easing.OutCubic } }
-                            Behavior on modeColor2 { ColorAnimation { duration: 420; easing.type: Easing.OutCubic } }
-                            readonly property string shortDeviceName: (root.earbudsState.name || "Wireless Buds")
-                                                                      .replace(/^(Samsung|Apple|Sony|Bose)\s+/i, "")
-                                                                      .replace(/^Galaxy\s+/i, "")
+
+                            readonly property string displayName: (root.earbudsState.name || "Galaxy Buds4")
+                                                                  .replace(/^(Samsung|Apple|Sony|Bose)\s+/i, "")
+                            readonly property string shortDeviceName: displayName.replace(/^Galaxy\s+/i, "")
                             readonly property string shortModeLabel: ncMode === "anc" ? "ANC"
                                                                    : (ncMode === "ambient" ? "Ambient"
-                                                                   : (ncMode === "adaptive" ? "Adaptive" : "Standby"))
-                            onNcModeChanged: modeOrbPopAnim.restart()
+                                                                   : (ncMode === "adaptive" ? "Adaptive" : "Off"))
+                            onNcModeChanged: {
+                                budsBadgePop.restart();
+                                budsStage.triggerRipple();
+                            }
 
-                            // visionOS 3D cursor-reactive spatial parallax across Z-depth strata
+                            // Smooth Apple Spring cursor parallax across the hardware showcase
                             HoverHandler { id: stageParallaxHov }
-                            property real tiltX: stageParallaxHov.hovered && width > 0
-                                                 ? Math.max(-1, Math.min(1, (stageParallaxHov.point.position.x - width / 2) / (width * 0.5))) : 0
-                            property real tiltY: stageParallaxHov.hovered && height > 0
-                                                 ? Math.max(-1, Math.min(1, (stageParallaxHov.point.position.y - height / 2) / (height * 0.5))) : 0
-                            Behavior on tiltX { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-                            Behavior on tiltY { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                            Spring {
+                                id: tiltXSp
+                                target: stageParallaxHov.hovered && budsHeroSlot.width > 0
+                                        ? Math.max(-1, Math.min(1, (stageParallaxHov.point.position.x - budsHeroSlot.width / 2) / (budsHeroSlot.width * 0.5))) : 0
+                                response: 0.34; damping: 0.85
+                                animated: !root.reduceMotion
+                            }
+                            Spring {
+                                id: tiltYSp
+                                target: stageParallaxHov.hovered && budsHeroSlot.height > 0
+                                        ? Math.max(-1, Math.min(1, (stageParallaxHov.point.position.y - budsHeroSlot.height / 2) / (budsHeroSlot.height * 0.5))) : 0
+                                response: 0.34; damping: 0.85
+                                animated: !root.reduceMotion
+                            }
+                            readonly property real tiltX: tiltXSp.value
+                            readonly property real tiltY: tiltYSp.value
 
                             CCTile {
                                 anchors.fill: parent
-                                t: ccPal; gx: hubg; radius: 30
+                                t: ccPal; gx: hubg; radius: 28
 
-                                // ── Top Header: 40×40 Liquid Glass Aurora & Dynamic-Island Waveform Orb + MorphText + CCPill ──
+                                // Subtle GPU-composited mode-tinted top atmospheric wash (0% CPU)
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 28
+                                    opacity: budsHeroSlot.ncMode === "off" ? 0.0 : (ccPal.dark ? 0.11 : 0.08)
+                                    Behavior on opacity { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: budsHeroSlot.modeColor }
+                                        GradientStop { position: 0.58; color: Qt.rgba(budsHeroSlot.modeColor.r, budsHeroSlot.modeColor.g, budsHeroSlot.modeColor.b, 0.25) }
+                                        GradientStop { position: 1.0; color: "transparent" }
+                                    }
+                                }
+
+                                // Pure GPU Liquid Light Specular Bloom gliding across the card on mode change / connect / open
+                                Item {
+                                    anchors.fill: parent
+                                    anchors.margins: 14
+                                    clip: true
+                                    visible: budsStage.rippleT < 0.99
+                                    Rectangle {
+                                        width: 150; height: 150; radius: 75
+                                        x: -130 + (parent.width + 130) * budsStage.rippleT
+                                        y: (parent.height - height) * 0.42
+                                        opacity: Math.sin(budsStage.rippleT * Math.PI) * (ccPal.dark ? 0.11 : 0.18)
+                                        color: budsHeroSlot.ncMode === "off"
+                                               ? "#FFFFFF"
+                                               : Qt.rgba(budsHeroSlot.modeColor.r * 0.45 + 0.55,
+                                                         budsHeroSlot.modeColor.g * 0.45 + 0.55,
+                                                         budsHeroSlot.modeColor.b * 0.45 + 0.55, 1)
+                                    }
+                                }
+
+                                // ── Header Row: Clean Frosted Earbuds Medallion + Title/Status + Connect Pill ──
                                 Item {
                                     z: 4
-                                    x: 12; y: 12
-                                    width: parent.width - 24; height: 40
+                                    x: 14; y: 14
+                                    width: parent.width - 28; height: 40
 
-                                    // Interactive Spherical Liquid Glass Acoustic Waveform Medallion (aligned at x:12 like every CCBtn)
+                                    // Interactive 40×40 Liquid Glass Earbuds Medallion (click cycles noise control)
                                     Item {
-                                        id: modeOrbBtn
+                                        id: budsMedallion
                                         width: 40; height: 40
                                         anchors.verticalCenter: parent.verticalCenter
-
                                         property real pop: 0
                                         SequentialAnimation {
-                                            id: modeOrbPopAnim
-                                            NumberAnimation { target: modeOrbBtn; property: "pop"; to: 1; duration: 115; easing.type: Easing.OutCubic }
-                                            NumberAnimation { target: modeOrbBtn; property: "pop"; to: 0; duration: 420; easing.type: Easing.OutBack; easing.overshoot: 2.6 }
+                                            id: budsBadgePop
+                                            NumberAnimation { target: budsMedallion; property: "pop"; to: 1; duration: 110; easing.type: Easing.OutCubic }
+                                            NumberAnimation { target: budsMedallion; property: "pop"; to: 0; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
                                         }
-
-                                        property real hoverScale: modeOrbMa.pressed ? 0.89 : (modeOrbMa.containsMouse ? 1.08 : 1.0)
-                                        Behavior on hoverScale { NumberAnimation { duration: 240; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
-                                        scale: (1 - 0.16 * pop) * hoverScale
-
-                                        // 1. Spherical Optical Liquid Glass Lens
-                                        GGlass {
-                                            anchors.fill: parent
-                                            gx: hubg
-                                            cornerR: 20
-                                            thickness: 18
-                                            strengthMul: 1.30
-                                            tintMul: 0.78
-                                            flatInner: 0
-                                            shadowAmt: 0.45
+                                        Spring {
+                                            id: medScaleSp
+                                            target: budsMedMa.pressed ? 0.90 : (budsMedMa.containsMouse ? 1.06 : 1.0)
+                                            response: 0.22; damping: 0.68
+                                            animated: !root.reduceMotion
                                         }
+                                        scale: (1 - 0.12 * pop) * medScaleSp.value
 
-                                        // 2. Swirling Dual-Tone Siri/Tahoe Liquid Aurora & Live Dynamic-Island Acoustic Waveform
-                                        Canvas {
-                                            id: modeOrbCanvas
-                                            anchors.fill: parent
-                                            antialiasing: true
-                                            property real orbPhase: budsStage.wavePhase
-                                            property color c1: budsHeroSlot.modeColor
-                                            property color c2: budsHeroSlot.modeColor2
-                                            property string mName: budsHeroSlot.ncMode
-                                            onOrbPhaseChanged: requestPaint()
-                                            onC1Changed: requestPaint()
-                                            onC2Changed: requestPaint()
-                                            onMNameChanged: requestPaint()
-                                            onPaint: {
-                                                var ctx = getContext("2d");
-                                                ctx.reset();
-                                                var cx = width / 2, cy = height / 2, rad = 18.6;
-                                                var ph = orbPhase;
-
-                                                ctx.save();
-                                                ctx.beginPath();
-                                                ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-                                                ctx.clip();
-
-                                                // Subtle deep optical core for high-contrast waveform clarity
-                                                ctx.fillStyle = Qt.rgba(c1.r * 0.25, c1.g * 0.25, c1.b * 0.30, ccPal.dark ? 0.22 : 0.14);
-                                                ctx.fillRect(0, 0, width, height);
-
-                                                // Primary orbiting liquid aurora lobe
-                                                var l1x = cx + Math.cos(ph * 1.35) * 6.0;
-                                                var l1y = cy + Math.sin(ph * 1.35) * 6.0;
-                                                var g1 = ctx.createRadialGradient(l1x, l1y, 1.0, l1x, l1y, 16.5);
-                                                g1.addColorStop(0.0, Qt.rgba(c1.r, c1.g, c1.b, 0.55));
-                                                g1.addColorStop(0.65, Qt.rgba(c1.r, c1.g, c1.b, 0.16));
-                                                g1.addColorStop(1.0, Qt.rgba(c1.r, c1.g, c1.b, 0.0));
-                                                ctx.fillStyle = g1;
-                                                ctx.fillRect(0, 0, width, height);
-
-                                                // Counter-orbiting complementary liquid aurora lobe
-                                                var l2x = cx + Math.cos(-ph * 1.1 + 2.2) * 6.2;
-                                                var l2y = cy + Math.sin(-ph * 1.1 + 2.2) * 6.2;
-                                                var g2 = ctx.createRadialGradient(l2x, l2y, 1.0, l2x, l2y, 15.5);
-                                                g2.addColorStop(0.0, Qt.rgba(c2.r, c2.g, c2.b, 0.48));
-                                                g2.addColorStop(0.65, Qt.rgba(c2.r, c2.g, c2.b, 0.12));
-                                                g2.addColorStop(1.0, Qt.rgba(c2.r, c2.g, c2.b, 0.0));
-                                                ctx.fillStyle = g2;
-                                                ctx.fillRect(0, 0, width, height);
-
-                                                // Tri-color cyan iridescence lobe in Adaptive Audio mode
-                                                if (mName === "adaptive") {
-                                                    var l3x = cx + Math.cos(ph * 0.95 + 4.1) * 5.8;
-                                                    var l3y = cy + Math.sin(ph * 0.95 + 4.1) * 5.8;
-                                                    var g3 = ctx.createRadialGradient(l3x, l3y, 0.5, l3x, l3y, 13.5);
-                                                    g3.addColorStop(0.0, Qt.rgba(0.22, 0.74, 0.97, 0.38));
-                                                    g3.addColorStop(1.0, Qt.rgba(0.22, 0.74, 0.97, 0.0));
-                                                    ctx.fillStyle = g3;
-                                                    ctx.fillRect(0, 0, width, height);
-                                                }
-
-                                                // Top-left spherical droplet caustic sheen
-                                                var sheen = ctx.createRadialGradient(cx - 5.5, cy - 7.5, 0.5, cx - 4.0, cy - 5.5, 13.0);
-                                                sheen.addColorStop(0.0, Qt.rgba(1, 1, 1, 0.34));
-                                                sheen.addColorStop(1.0, Qt.rgba(1, 1, 1, 0.0));
-                                                ctx.fillStyle = sheen;
-                                                ctx.fillRect(0, 0, width, height);
-
-                                                // Mode-specific Dynamic-Island Fluid Acoustic Waveform Glyph
-                                                ctx.lineCap = "round";
-                                                if (mName === "anc") {
-                                                    // Inward acoustic shield arcs + focused phase-canceled core bars
-                                                    var shR = 11.4 - 0.7 * (0.5 + 0.5 * Math.sin(ph * 2.1));
-                                                    ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.62);
-                                                    ctx.lineWidth = 1.5;
-                                                    ctx.beginPath();
-                                                    ctx.arc(cx, cy, shR, Math.PI - 0.52, Math.PI + 0.52);
-                                                    ctx.stroke();
-                                                    ctx.beginPath();
-                                                    ctx.arc(cx, cy, shR, -0.52, 0.52);
-                                                    ctx.stroke();
-
-                                                    ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.96);
-                                                    ctx.lineWidth = 2.1;
-                                                    for (var a = -1; a <= 1; a++) {
-                                                        var ah = a === 0 ? (9.4 + 2.2 * Math.sin(ph * 2.1))
-                                                                         : (4.0 + 1.0 * Math.cos(ph * 2.1));
-                                                        var ax = cx + a * 4.1;
-                                                        ctx.beginPath();
-                                                        ctx.moveTo(ax, cy - ah / 2);
-                                                        ctx.lineTo(ax, cy + ah / 2);
-                                                        ctx.stroke();
-                                                    }
-                                                } else {
-                                                    var isOff = (mName === "off");
-                                                    ctx.strokeStyle = Qt.rgba(1, 1, 1, isOff ? 0.76 : 0.96);
-                                                    ctx.lineWidth = 2.05;
-                                                    for (var i = -2; i <= 2; i++) {
-                                                        var bx = cx + i * 3.55;
-                                                        var env = 1.0 - Math.abs(i) * 0.13;
-                                                        var bh = 3.0;
-                                                        if (mName === "adaptive") {
-                                                            // Silky traveling sinusoidal Dynamic-Island waveform
-                                                            bh = (4.2 + 9.4 * (0.5 + 0.5 * Math.sin(ph * 2.65 - i * 0.85))) * env;
-                                                        } else if (mName === "ambient") {
-                                                            // Open outward-radiating acoustic transparency wave
-                                                            bh = 4.0 + 8.4 * (0.5 + 0.5 * Math.cos(ph * 2.35 - Math.abs(i) * 0.95));
-                                                        } else {
-                                                            // Calm minimal resting horizon capsules
-                                                            bh = 2.6 + (2 - Math.abs(i)) * 1.05 + 0.45 * Math.sin(ph * 1.2 + i);
-                                                        }
-                                                        ctx.beginPath();
-                                                        ctx.moveTo(bx, cy - bh / 2);
-                                                        ctx.lineTo(bx, cy + bh / 2);
-                                                        ctx.stroke();
-                                                    }
-                                                }
-
-                                                ctx.restore();
-                                            }
-                                        }
-
-                                        // 3. Specular Glass Rim
-                                        CornerBorder {
-                                            z: 2
-                                            anchors.fill: parent
-                                            cornerR: 20
-                                            dark: hubg.dark
-                                            tint: modeOrbMa.containsMouse ? budsHeroSlot.modeColor : root.menuBorderColor
-                                            amount: 1
-                                            lineW: 1.0
-                                        }
-
-                                        // 4. Connected Bluetooth Status Micro-Jewel (visible when paired earbuds link is active)
                                         Rectangle {
-                                            z: 3
-                                            visible: root.earbudsState.connected
-                                            x: 29; y: 29
-                                            width: 9; height: 9; radius: 4.5
-                                            color: "#30D158"
-                                            border.width: 1.5
-                                            border.color: ccPal.dark ? "#181B22" : "#F5F7FA"
+                                            anchors.fill: parent; radius: 20
+                                            color: root.earbudsState.connected
+                                                   ? "white"
+                                                   : (ccPal.dark ? Qt.rgba(1, 1, 1, budsMedMa.containsMouse ? 0.20 : 0.14)
+                                                                 : Qt.rgba(0, 0, 0, budsMedMa.containsMouse ? 0.14 : 0.10))
+                                            Behavior on color { ColorAnimation { duration: 280; easing.type: Easing.OutCubic } }
                                         }
-
+                                        // Subtle mode jewel tint + ring when ANC / Ambient / Adaptive active
+                                        Rectangle {
+                                            anchors.fill: parent; radius: 20
+                                            color: budsHeroSlot.ncMode !== "off" && !root.earbudsState.connected
+                                                   ? Qt.rgba(budsHeroSlot.modeColor.r, budsHeroSlot.modeColor.g, budsHeroSlot.modeColor.b, ccPal.dark ? 0.18 : 0.14)
+                                                   : "transparent"
+                                            border.width: budsHeroSlot.ncMode !== "off" ? 1.35 : 0
+                                            border.color: Qt.rgba(budsHeroSlot.modeColor.r, budsHeroSlot.modeColor.g, budsHeroSlot.modeColor.b,
+                                                                  root.earbudsState.connected ? 0.85 : 0.62)
+                                            Behavior on color { ColorAnimation { duration: 320 } }
+                                            Behavior on border.color { ColorAnimation { duration: 320 } }
+                                        }
+                                        Glyph {
+                                            anchors.centerIn: parent
+                                            width: 19; height: 19
+                                            kind: "earbuds"
+                                            color: root.earbudsState.connected ? budsHeroSlot.modeColor : ccPal.fg
+                                            Behavior on color { ColorAnimation { duration: 280 } }
+                                        }
+                                        Rectangle {
+                                            visible: root.earbudsState.connected || root.earbudsConnecting
+                                            x: 29; y: 29; width: 9; height: 9; radius: 4.5
+                                            color: root.earbudsConnecting ? "#0A84FF" : "#30D158"
+                                            border.width: 1.5
+                                            border.color: ccPal.dark ? "#1B1E26" : "#F5F7FA"
+                                        }
                                         MouseArea {
-                                            id: modeOrbMa
+                                            id: budsMedMa
                                             anchors.fill: parent
                                             hoverEnabled: true
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
                                                 var order = ["off", "ambient", "adaptive", "anc"];
                                                 var nextIdx = (order.indexOf(budsHeroSlot.ncMode) + 1) % order.length;
-                                                budsStage.triggerSplash();
                                                 root.earbudsAction("set-mode", order[nextIdx]);
                                             }
                                         }
                                     }
 
                                     Column {
-                                        x: 48; anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width - 126
+                                        x: 50; anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 50 - connectPill.width - 8
                                         spacing: 1
                                         MorphText {
-                                            animateWidth: false; duration: 320
+                                            animateWidth: false; duration: 300
                                             width: parent.width; elide: Text.ElideRight
-                                            text: budsHeroSlot.shortDeviceName
+                                            text: budsHeroSlot.displayName
                                             color: ccPal.fg
-                                            font.family: root.fontForWeight(Font.DemiBold, ccPal.fam)
-                                            font.pixelSize: 13; font.weight: Font.DemiBold
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.pixelSize: 14; font.weight: Font.DemiBold
                                             font.letterSpacing: -0.15
                                         }
-                                        MorphText {
-                                            animateWidth: false; duration: 320
-                                            width: parent.width; elide: Text.ElideRight
-                                            text: root.earbudsState.connected
-                                                  ? ((root.earbudsState.codec || "Live") + " · " + budsHeroSlot.shortModeLabel)
-                                                  : budsHeroSlot.shortModeLabel
-                                            color: root.earbudsState.connected ? "#30D158" : ccPal.fg2
-                                            opacity: root.earbudsState.connected ? 0.95 : 0.72
-                                            font.family: root.fontForWeight(Font.Normal, ccPal.fam); font.pixelSize: 11
+                                        Row {
+                                            width: parent.width
+                                            spacing: 5
+                                            Rectangle {
+                                                width: 6; height: 6; radius: 3
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                color: root.earbudsConnecting ? "#0A84FF"
+                                                     : (root.earbudsState.connected ? "#30D158"
+                                                     : (budsHeroSlot.ncMode !== "off" ? budsHeroSlot.modeColor : ccPal.fg2))
+                                                opacity: (root.earbudsState.connected || root.earbudsConnecting) ? 1.0 : 0.65
+                                                Behavior on color { ColorAnimation { duration: 280 } }
+                                                SequentialAnimation on opacity {
+                                                    running: hubPop.visible && root.earbudsConnecting
+                                                    loops: Animation.Infinite
+                                                    NumberAnimation { to: 0.25; duration: 500; easing.type: Easing.InOutSine }
+                                                    NumberAnimation { to: 1.0; duration: 500; easing.type: Easing.InOutSine }
+                                                }
+                                            }
+                                            MorphText {
+                                                animateWidth: false; duration: 300
+                                                width: parent.width - 11; elide: Text.ElideRight
+                                                text: root.earbudsConnecting
+                                                      ? "Connecting…"
+                                                      : (root.earbudsState.connected
+                                                         ? ((root.earbudsState.codec || "AAC") + " · " + budsHeroSlot.shortModeLabel)
+                                                         : ("Standby · " + budsHeroSlot.shortModeLabel))
+                                                color: root.earbudsConnecting ? "#0A84FF"
+                                                     : (root.earbudsState.connected ? "#30D158" : ccPal.fg2)
+                                                font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                                font.weight: Font.DemiBold; font.pixelSize: 12
+                                            }
                                         }
                                     }
 
                                     CCPill {
+                                        id: connectPill
                                         t: ccPal; gx: hubg
                                         anchors.right: parent.right
                                         anchors.verticalCenter: parent.verticalCenter
-                                        strong: false
-                                        text: root.earbudsState.connected ? "Disconnect" : (root.earbudsState.mac ? "Connect" : "Pair")
+                                        strong: root.earbudsState.connected || root.earbudsConnecting
+                                        text: root.earbudsConnecting ? "Connecting…" : (root.earbudsState.connected ? "Disconnect" : (root.earbudsState.mac ? "Connect" : "Pair"))
                                         onClicked: {
-                                            budsStage.triggerSplash();
+                                            budsStage.triggerRipple();
                                             if (root.earbudsState.mac) root.earbudsAction("connect", root.earbudsState.mac);
                                             else ui.openPop("bt", 0);
                                         }
                                     }
                                 }
 
-                                // ── Centerpiece Stage: 3-Strata visionOS Depth Chamber, Silk Acoustic Flow & 3D Occluded Orbit ──
+                                // ── Centerpiece Stage: Precision Baseline-Aligned Galaxy Buds4 Glass Droplets ──
                                 Item {
                                     id: budsStage
-                                    x: 4; y: 54
-                                    width: parent.width - 8; height: 142
+                                    x: 10; y: 60
+                                    width: parent.width - 20; height: 120
+                                    clip: true
 
-                                    property real orbitT: 1
-                                    property real splashT: 1
-                                    property real wavePhase: 0
-
-                                    function triggerSplash() { splashAnim.restart(); }
-                                    function triggerOrbit() { orbitAnim.restart(); splashAnim.restart(); }
+                                    property real rippleT: 1
+                                    property int stageSeq: 0
+                                    function triggerRipple() { rippleAnim.restart(); }
 
                                     Connections {
                                         target: hubPop
                                         function onOpenSeqChanged() {
-                                            if (hubPop.openSeq > 0) budsStage.triggerOrbit();
+                                            if (hubPop.openSeq > 0) {
+                                                budsStage.stageSeq++;
+                                                budsStage.triggerRipple();
+                                            }
                                         }
                                     }
 
                                     NumberAnimation {
-                                        id: orbitAnim
-                                        target: budsStage; property: "orbitT"
-                                        from: 0; to: 1; duration: 780
-                                        easing.type: Easing.OutBack; easing.overshoot: 1.24
-                                    }
-                                    NumberAnimation {
-                                        id: splashAnim
-                                        target: budsStage; property: "splashT"
-                                        from: 0; to: 1; duration: 880
+                                        id: rippleAnim
+                                        target: budsStage; property: "rippleT"
+                                        from: 0; to: 1; duration: 760
                                         easing.type: Easing.OutCubic
                                     }
-                                    NumberAnimation on wavePhase {
-                                        running: hubPop.visible
-                                        from: 0; to: Math.PI * 200
-                                        duration: 240000
-                                        loops: Animation.Infinite
-                                    }
 
-                                    onWavePhaseChanged: { waterCanvas.requestPaint(); frontOrbitCanvas.requestPaint(); }
-                                    onSplashTChanged: { waterCanvas.requestPaint(); frontOrbitCanvas.requestPaint(); }
-
-                                    // Z-Strata 0 & 1 (Back Pass): Recessed Acoustic Depth Well, Silk Energy Tethers & Far-Side 3D Orbit
-                                    Canvas {
-                                        id: waterCanvas
-                                        z: 1
-                                        anchors.fill: parent
-                                        antialiasing: true
-                                        property color mCol: budsHeroSlot.modeColor
-                                        property color mCol2: budsHeroSlot.modeColor2
-                                        property bool sp360: root.earbudsState.spatial360
-                                        property real pTiltX: budsHeroSlot.tiltX
-                                        property real pTiltY: budsHeroSlot.tiltY
-                                        onMColChanged: requestPaint()
-                                        onMCol2Changed: requestPaint()
-                                        onSp360Changed: requestPaint()
-                                        onPTiltXChanged: requestPaint()
-                                        onPTiltYChanged: requestPaint()
-                                        onPaint: {
-                                            var ctx = getContext("2d");
-                                            ctx.reset();
-                                            var cx = width / 2 - pTiltX * 3.4;
-                                            var cy = 62 - pTiltY * 2.2;
-                                            var ph = budsStage.wavePhase;
-                                            var col = mCol;
-                                            var col2 = mCol2;
-                                            var dir = budsHeroSlot.ncMode === "anc" ? -1.0 : 1.0;
-
-                                            // 0. Subtle specular top & bottom chamber horizon hairlines (100% pure glass transparency preserved)
-                                            var hLine = ctx.createLinearGradient(16, 0, width - 16, 0);
-                                            hLine.addColorStop(0.0, Qt.rgba(1, 1, 1, 0.0));
-                                            hLine.addColorStop(0.5, Qt.rgba(1, 1, 1, ccPal.dark ? 0.07 : 0.14));
-                                            hLine.addColorStop(1.0, Qt.rgba(1, 1, 1, 0.0));
-                                            ctx.fillStyle = hLine;
-                                            ctx.fillRect(16, 1, width - 32, 0.75);
-                                            ctx.fillRect(16, height - 2, width - 32, 0.75);
-
-                                            // 1. Whisper-soft flowing liquid caustic mist (pure glass clarity preserved, zero chunky disc)
-                                            var grad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 115);
-                                            grad.addColorStop(0.0, Qt.rgba(col.r, col.g, col.b, 0.08));
-                                            grad.addColorStop(0.40, Qt.rgba(col2.r, col2.g, col2.b, 0.035));
-                                            grad.addColorStop(0.75, Qt.rgba(col.r, col.g, col.b, 0.010));
-                                            grad.addColorStop(1.0, Qt.rgba(col.r, col.g, col.b, 0.0));
-                                            ctx.fillStyle = grad;
-                                            ctx.fillRect(0, 0, width, height);
-
-                                            // 2. Three 3D perspective-shaded undulating water-wave contours (silky ripples, flowing & airy)
-                                            var bases = [38, 69, 102];
-                                            var alphas = [0.14, 0.08, 0.03];
-                                            for (var rIdx = 0; rIdx < 3; rIdx++) {
-                                                var rb = bases[rIdx];
-                                                var prevX = 0, prevY = 0;
-                                                for (var st = 0; st <= 56; st++) {
-                                                    var ang = (st / 56) * Math.PI * 2;
-                                                    var wob = 3.0 * Math.sin(3 * ang + ph * 1.5 * dir + rIdx * 1.1)
-                                                            + 1.8 * Math.cos(5 * ang - ph * 1.9 * dir + rIdx);
-                                                    if (budsHeroSlot.ncMode === "adaptive") {
-                                                        wob += 1.6 * Math.sin(4 * ang + ph * 2.2);
-                                                    }
-                                                    var rx = rb + wob;
-                                                    var ry = (rb + wob * 0.65) * 0.43;
-                                                    var px = cx + Math.cos(ang) * rx;
-                                                    var py = cy + Math.sin(ang) * ry;
-                                                    if (st > 0) {
-                                                        // Depth cue: sin(ang) > 0 is foreground near viewer, sin(ang) < 0 is far background
-                                                        var depthF = 0.42 + 0.58 * ((Math.sin(ang) + 1.0) * 0.5);
-                                                        ctx.beginPath();
-                                                        ctx.moveTo(prevX, prevY);
-                                                        ctx.lineTo(px, py);
-                                                        ctx.lineWidth = (rIdx === 0 ? 0.85 : 0.60) * (0.72 + 0.42 * depthF);
-                                                        ctx.strokeStyle = Qt.rgba(col.r, col.g, col.b, alphas[rIdx] * depthF);
-                                                        ctx.stroke();
-                                                    }
-                                                    prevX = px; prevY = py;
-                                                }
-                                            }
-
-                                            // 3. Flowing Silk Bezier Acoustic Energy Tethers (Case <-> Left Bud & Case <-> Right Bud)
-                                            var clOrb = Math.max(0.05, Math.min(1.08, budsStage.orbitT));
-                                            var cCenterX = width / 2 + pTiltX * 4.6;
-                                            var cCenterY = 58 + Math.sin(ph * 1.05 + 1.55) * 2.5 + pTiltY * 3.0;
-                                            for (var sDir = -1; sDir <= 1; sDir += 2) {
-                                                var swTh = (sDir < 0 ? Math.PI : 0) - (1 - Math.min(1, budsStage.orbitT)) * sDir * Math.PI * 0.68;
-                                                var bCenterX = width / 2 + Math.cos(swTh) * (96 * clOrb) + pTiltX * 2.2;
-                                                var bCenterY = 61 + Math.sin(swTh) * 24 * (1 - Math.min(1, budsStage.orbitT))
-                                                             + Math.sin(ph * 1.05 + (sDir + 1) * 1.55) * 2.5 + pTiltY * 1.5;
-
-                                                var cp1x = cCenterX + (bCenterX - cCenterX) * 0.36;
-                                                var cp1y = cCenterY + Math.sin(ph * 1.8 + sDir) * 10.5 - 5.0;
-                                                var cp2x = cCenterX + (bCenterX - cCenterX) * 0.68;
-                                                var cp2y = bCenterY - Math.sin(ph * 1.8 - sDir) * 10.5 + 5.0;
-
-                                                // Outer soft aurora silk ribbon glow
-                                                var tGrad = ctx.createLinearGradient(cCenterX, cCenterY, bCenterX, bCenterY);
-                                                tGrad.addColorStop(0.0, Qt.rgba(col.r, col.g, col.b, 0.12));
-                                                tGrad.addColorStop(0.5, Qt.rgba(col2.r, col2.g, col2.b, 0.08));
-                                                tGrad.addColorStop(1.0, Qt.rgba(col.r, col.g, col.b, 0.12));
-                                                ctx.beginPath();
-                                                ctx.moveTo(cCenterX, cCenterY);
-                                                ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, bCenterX, bCenterY);
-                                                ctx.lineWidth = 2.2;
-                                                ctx.strokeStyle = tGrad;
-                                                ctx.stroke();
-
-                                                // Inner razor-crisp iridescent optical filament
-                                                var fGrad = ctx.createLinearGradient(cCenterX, cCenterY, bCenterX, bCenterY);
-                                                fGrad.addColorStop(0.0, Qt.rgba(col.r, col.g, col.b, 0.35));
-                                                fGrad.addColorStop(0.5, Qt.rgba(1, 1, 1, 0.50));
-                                                fGrad.addColorStop(1.0, Qt.rgba(col2.r, col2.g, col2.b, 0.35));
-                                                ctx.beginPath();
-                                                ctx.moveTo(cCenterX, cCenterY);
-                                                ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, bCenterX, bCenterY);
-                                                ctx.lineWidth = 0.75;
-                                                ctx.strokeStyle = fGrad;
-                                                ctx.stroke();
-
-                                                // Gliding liquid-light acoustic energy pulses flowing along the tether
-                                                for (var pIdx = 0; pIdx < 2; pIdx++) {
-                                                    var rawP = (ph * 0.42 * (dir > 0 ? 1 : -1) + pIdx * 0.5 + (sDir > 0 ? 0.25 : 0.0)) % 1.0;
-                                                    if (rawP < 0) rawP += 1.0;
-                                                    var u = 1.0 - rawP;
-                                                    var qx = u*u*u*cCenterX + 3*u*u*rawP*cp1x + 3*u*rawP*rawP*cp2x + rawP*rawP*rawP*bCenterX;
-                                                    var qy = u*u*u*cCenterY + 3*u*u*rawP*cp1y + 3*u*rawP*rawP*cp2y + rawP*rawP*rawP*bCenterY;
-                                                    var edgeFade = Math.sin(rawP * Math.PI);
-                                                    ctx.beginPath();
-                                                    ctx.arc(qx, qy, 2.2, 0, Math.PI * 2);
-                                                    ctx.fillStyle = Qt.rgba(col.r, col.g, col.b, 0.15 * edgeFade);
-                                                    ctx.fill();
-                                                    ctx.beginPath();
-                                                    ctx.arc(qx, qy, 1.1, 0, Math.PI * 2);
-                                                    ctx.fillStyle = Qt.rgba(1, 1, 1, 0.75 * edgeFade);
-                                                    ctx.fill();
-                                                }
-                                            }
-
-                                            // 4. Interactive expanding water-droplet shockwave ring on open / mode switch / tap
-                                            if (budsStage.splashT < 0.99) {
-                                                var stT = budsStage.splashT;
-                                                var spR = 20 + stT * 118;
-                                                var spAlpha = 0.62 * Math.pow(1 - stT, 1.65);
-                                                ctx.beginPath();
-                                                for (var k = 0; k <= 60; k++) {
-                                                    var a2 = (k / 60) * Math.PI * 2;
-                                                    var wx = cx + Math.cos(a2) * spR;
-                                                    var wy = cy + Math.sin(a2) * (spR * 0.45);
-                                                    if (k === 0) ctx.moveTo(wx, wy);
-                                                    else ctx.lineTo(wx, wy);
-                                                }
-                                                ctx.closePath();
-                                                ctx.lineWidth = 1.4 * (1 - stT * 0.65);
-                                                ctx.strokeStyle = Qt.rgba(1, 1, 1, spAlpha * 0.40);
-                                                ctx.stroke();
-                                            }
-
-                                            // 5. Far-Side (Back-Occluded, sin <= 0) 3D Orbital Comet Droplets
-                                            var orbRx = 98, orbRy = 27;
-                                            for (var m = 0; m < 3; m++) {
-                                                var headA = ph * 0.95 + m * (Math.PI * 2 / 3);
-                                                for (var seg = 0; seg < 9; seg++) {
-                                                    var ta0 = headA - seg * 0.065;
-                                                    var ta1 = headA - (seg + 1) * 0.065;
-                                                    if (Math.sin(ta0) <= 0.08) {
-                                                        ctx.beginPath();
-                                                        ctx.moveTo(cx + Math.cos(ta0) * orbRx, cy + Math.sin(ta0) * orbRy);
-                                                        ctx.lineTo(cx + Math.cos(ta1) * orbRx, cy + Math.sin(ta1) * orbRy);
-                                                        ctx.lineWidth = 1.0 * (1 - seg / 9);
-                                                        ctx.strokeStyle = Qt.rgba(col.r, col.g, col.b, 0.16 * (1 - seg / 9));
-                                                        ctx.stroke();
-                                                    }
-                                                }
-                                                if (Math.sin(headA) <= 0.0) {
-                                                    var hx = cx + Math.cos(headA) * orbRx;
-                                                    var hy = cy + Math.sin(headA) * orbRy;
-                                                    ctx.beginPath();
-                                                    ctx.arc(hx, hy, 2.8, 0, Math.PI * 2);
-                                                    ctx.fillStyle = Qt.rgba(col.r, col.g, col.b, 0.10);
-                                                    ctx.fill();
-                                                    ctx.beginPath();
-                                                    ctx.arc(hx, hy, 1.2, 0, Math.PI * 2);
-                                                    ctx.fillStyle = Qt.rgba(1, 1, 1, 0.60);
-                                                    ctx.fill();
-                                                }
-                                            }
-
-                                            // 6. Back half of tilted 360° Spatial Audio gyroscopic orbit ring
-                                            if (sp360) {
-                                                ctx.save();
-                                                ctx.translate(cx, cy);
-                                                ctx.rotate(-0.26);
-                                                ctx.beginPath();
-                                                for (var s3 = 28; s3 <= 56; s3++) {
-                                                    var sa = (s3 / 56) * Math.PI * 2;
-                                                    var sx = Math.cos(sa) * 80;
-                                                    var sy = Math.sin(sa) * 33;
-                                                    if (s3 === 28) ctx.moveTo(sx, sy);
-                                                    else ctx.lineTo(sx, sy);
-                                                }
-                                                ctx.lineWidth = 1.1;
-                                                ctx.strokeStyle = Qt.rgba(0.22, 0.74, 0.97, 0.24);
-                                                ctx.stroke();
-                                                ctx.restore();
-                                            }
+                                    // Pure GPU Dual Concentric Water-Surface Caustic Ripples (0% CPU!)
+                                    Repeater {
+                                        model: 2
+                                        delegate: Rectangle {
+                                            required property int index
+                                            readonly property real rt: Math.max(0, Math.min(1, (budsStage.rippleT - index * 0.14) / (1 - index * 0.14)))
+                                            visible: budsStage.rippleT < 0.99 && rt > 0.005
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            y: 48 - height / 2
+                                            width: 48 + rt * 224
+                                            height: width * 0.44
+                                            radius: height / 2
+                                            color: "transparent"
+                                            border.width: Math.max(0.6, (1.5 - index * 0.4) * (1 - rt * 0.55))
+                                            border.color: Qt.rgba(
+                                                budsHeroSlot.ncMode === "off" ? 1 : budsHeroSlot.modeColor.r * 0.5 + 0.5,
+                                                budsHeroSlot.ncMode === "off" ? 1 : budsHeroSlot.modeColor.g * 0.5 + 0.5,
+                                                budsHeroSlot.ncMode === "off" ? 1 : budsHeroSlot.modeColor.b * 0.5 + 0.5,
+                                                Math.pow(1 - rt, 1.5) * (index === 0 ? 0.36 : 0.20)
+                                            )
                                         }
                                     }
 
-                                    // ── Z-Strata 2: Three Elevated Liquid Glass Droplet Pods with Contact Shadows & Parallax ──
+                                    // Three Precision-Aligned Optical Liquid Glass Hardware Wells (Left Bud · Case · Right Bud)
+                                    // All three wells share an exact bottom horizon (y = 82) so tabular battery readouts sit on one clean line!
                                     Repeater {
                                         model: [
-                                            { side: -1, kind: "budL", shortTag: "L", fullTag: "Left",  val: root.earbudsState.battery ? root.earbudsState.battery.left : null },
-                                            { side:  0, kind: "case", shortTag: "Case", fullTag: "Case", val: root.earbudsState.battery ? root.earbudsState.battery.case : null },
-                                            { side:  1, kind: "budR", shortTag: "R", fullTag: "Right", val: root.earbudsState.battery ? root.earbudsState.battery.right : null }
+                                            { side: -1, kind: "budL", tag: "L",    val: root.earbudsState.battery ? root.earbudsState.battery.left : null },
+                                            { side:  0, kind: "case", tag: "Case", val: root.earbudsState.battery ? root.earbudsState.battery.case : null },
+                                            { side:  1, kind: "budR", tag: "R",    val: root.earbudsState.battery ? root.earbudsState.battery.right : null }
                                         ]
                                         delegate: Item {
-                                            id: podNode
+                                            id: podCol
                                             required property var modelData
                                             readonly property bool isCenter: modelData.side === 0
-                                            readonly property real orbD: isCenter ? 70 : 56
+                                            readonly property real orbD: isCenter ? 68 : 60
                                             readonly property bool hasVal: modelData.val !== null && modelData.val !== undefined
-                                            readonly property real pct: hasVal ? Math.max(0, Math.min(100, Number(modelData.val))) : (root.earbudsState.connected ? 100 : 0)
+                                            readonly property real targetPct: hasVal ? Math.max(0, Math.min(100, Number(modelData.val))) : 0
+                                            readonly property bool isLive: root.earbudsState.connected && hasVal
 
-                                            // 3D elliptical orbital sweep + continuous water buoyancy + visionOS Z-parallax
-                                            readonly property real clampedOrb: Math.max(0, Math.min(1.08, budsStage.orbitT))
-                                            readonly property real sweepTheta: (modelData.side < 0 ? Math.PI : 0)
-                                                                             - (1 - Math.min(1, budsStage.orbitT)) * modelData.side * Math.PI * 0.68
-                                            readonly property real stageCx: budsStage.width / 2
-                                            readonly property real stageCy: 59
-                                            readonly property real bobY: Math.sin(budsStage.wavePhase * 1.05 + (modelData.side + 1) * 1.55) * 2.6
-                                            readonly property real parX: budsHeroSlot.tiltX * (isCenter ? 4.6 : 2.2)
-                                            readonly property real parY: budsHeroSlot.tiltY * (isCenter ? 3.0 : 1.5)
+                                            width: 92; height: 116
+                                            x: budsStage.width / 2 + modelData.side * 98 - width / 2
+                                            y: 2
 
-                                            z: isCenter ? 3 : 2
-                                            width: orbD; height: orbD
-                                            x: (isCenter ? stageCx : (stageCx + Math.cos(sweepTheta) * (96 * clampedOrb))) + parX - orbD / 2
-                                            y: (isCenter ? (stageCy - 3 + (1 - Math.min(1, budsStage.orbitT)) * 10)
-                                                         : (stageCy + Math.sin(sweepTheta) * 24 * (1 - Math.min(1, budsStage.orbitT))))
-                                               + bobY + parY - orbD / 2
+                                            // Apple Spring entrance + smooth battery ring sweep (0% idle CPU once settled!)
+                                            Spring {
+                                                id: podRingSp
+                                                target: (hubPop.opening && podCol.hasVal) ? podCol.targetPct : 0
+                                                response: 0.56 + Math.abs(podCol.modelData.side) * 0.08
+                                                damping: 0.86
+                                                animated: !root.reduceMotion
+                                            }
+                                            Spring {
+                                                id: podScaleSp
+                                                target: podMa.pressed ? 0.93 : (podMa.containsMouse ? 1.07 : 1.0)
+                                                response: 0.24; damping: 0.70
+                                                animated: !root.reduceMotion
+                                            }
 
-                                            property real hoverScale: podMa.pressed ? 0.92 : (podMa.containsMouse ? 1.09 : 1.0)
-                                            Behavior on hoverScale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 2.3 } }
-                                            scale: (isCenter ? (0.82 + 0.18 * clampedOrb) : (0.58 + 0.42 * clampedOrb)) * hoverScale
+                                            // Elevated Liquid Glass Hardware Droplet (symmetrically centered at cy = 46, unified label baseline below)
+                                            Item {
+                                                id: podOrb
+                                                width: podCol.orbD; height: podCol.orbD
+                                                x: (parent.width - width) / 2 + budsHeroSlot.tiltX * (podCol.isCenter ? 3.8 : 2.0)
+                                                y: (46 - height / 2) + budsHeroSlot.tiltY * (podCol.isCenter ? 2.4 : 1.3)
+                                                scale: podScaleSp.value
 
-                                            // 0. Grounded visionOS Contact Shadow + Caustic Water Floor Reflection (breathes with bobY)
-                                            Canvas {
-                                                id: contactShadowCanvas
-                                                z: -1
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                y: parent.height - 6 - podNode.bobY * 0.45
-                                                width: podNode.orbD * 1.15
-                                                height: 22
-                                                antialiasing: true
-                                                property real cBob: podNode.bobY
-                                                property color cCol: budsHeroSlot.modeColor
-                                                onCBobChanged: requestPaint()
-                                                onCColChanged: requestPaint()
-                                                onPaint: {
-                                                    var sc = getContext("2d");
-                                                    sc.reset();
-                                                    var w = width, h = height;
-                                                    // Closer to floor (bobY > 0) = tighter, deeper contact shadow & brighter caustic bounce
-                                                    var prox = Math.max(0.55, Math.min(1.25, 1.0 + cBob * 0.08));
-                                                    sc.save();
-                                                    sc.translate(w / 2, h / 2);
-                                                    sc.scale(1.0 / prox, 0.34);
-                                                    var sg = sc.createRadialGradient(0, 0, 1, 0, 0, w * 0.44);
-                                                    sg.addColorStop(0.0, Qt.rgba(0, 0, 0, (ccPal.dark ? 0.18 : 0.10) * prox));
-                                                    sg.addColorStop(0.55, Qt.rgba(cCol.r, cCol.g, cCol.b, 0.08 * prox));
-                                                    sg.addColorStop(1.0, Qt.rgba(0, 0, 0, 0.0));
-                                                    sc.fillStyle = sg;
-                                                    sc.beginPath();
-                                                    sc.arc(0, 0, w * 0.44, 0, Math.PI * 2);
-                                                    sc.fill();
-                                                    sc.restore();
+                                                // 1. Real Optical Liquid Glass Droplet Sphere
+                                                GGlass {
+                                                    anchors.fill: parent
+                                                    gx: hubg
+                                                    cornerR: podCol.orbD / 2
+                                                    thickness: podCol.isCenter ? 24 : 20
+                                                    strengthMul: 1.35
+                                                    tintMul: 0.76
+                                                    flatInner: 0
+                                                    shadowAmt: 0.36
                                                 }
-                                            }
 
-                                            // 1. Real Optical Liquid Glass Droplet Sphere (`flatInner: 0` = spherical droplet refraction)
-                                            GGlass {
-                                                anchors.fill: parent
-                                                gx: hubg
-                                                cornerR: podNode.orbD / 2
-                                                thickness: podNode.isCenter ? 26 : 21
-                                                strengthMul: 1.45
-                                                tintMul: 0.72
-                                                flatInner: 0
-                                                shadowAmt: 0.58
-                                            }
-
-                                            // 2. Pure Water-Droplet Specular Fresnel Sheen (zero dark muddiness)
-                                            Rectangle {
-                                                anchors.fill: parent
-                                                radius: podNode.orbD / 2
-                                                gradient: Gradient {
-                                                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, ccPal.dark ? 0.24 : 0.36) }
-                                                    GradientStop { position: 0.42; color: Qt.rgba(1, 1, 1, 0.02) }
-                                                    GradientStop { position: 1.0; color: Qt.rgba(budsHeroSlot.modeColor.r, budsHeroSlot.modeColor.g, budsHeroSlot.modeColor.b, 0.14) }
+                                                // 2. Delicate Droplet Fresnel Specular Sheen
+                                                Rectangle {
+                                                    anchors.fill: parent
+                                                    radius: podCol.orbD / 2
+                                                    gradient: Gradient {
+                                                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, ccPal.dark ? 0.20 : 0.34) }
+                                                        GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.02) }
+                                                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, ccPal.dark ? 0.04 : 0.08) }
+                                                    }
                                                 }
-                                            }
 
-                                            // 3. Outer Specular Glass Rim + Subtle Inner Fresnel Ring
-                                            CornerBorder {
-                                                z: 2
-                                                anchors.fill: parent
-                                                cornerR: podNode.orbD / 2
-                                                dark: hubg.dark
-                                                tint: podMa.containsMouse ? budsHeroSlot.modeColor : root.menuBorderColor
-                                                amount: 1
-                                                lineW: podNode.isCenter ? 1.25 : 1.05
-                                            }
+                                                // 3. Diagonal Specular Control Center Rim
+                                                CornerBorder {
+                                                    z: 2
+                                                    anchors.fill: parent
+                                                    cornerR: podCol.orbD / 2
+                                                    dark: hubg.dark
+                                                    tint: podMa.containsMouse ? budsHeroSlot.modeColor : root.menuBorderColor
+                                                    amount: 1
+                                                    lineW: podCol.isCenter ? 1.1 : 0.95
+                                                }
 
-                                            // 4. Precision Dual-Tone Gradient Shimmer / Circular Battery Bezel
-                                            Canvas {
-                                                id: podRingCanvas
-                                                anchors.fill: parent
-                                                anchors.margins: 3
-                                                antialiasing: true
-                                                property real rPhase: budsStage.wavePhase
-                                                property real rPct: podNode.pct
-                                                property bool liveBat: podNode.hasVal || root.earbudsState.connected
-                                                property color rCol: budsHeroSlot.modeColor
-                                                property color rCol2: budsHeroSlot.modeColor2
-                                                onRPhaseChanged: if (!liveBat) requestPaint()
-                                                onRPctChanged: requestPaint()
-                                                onLiveBatChanged: requestPaint()
-                                                onRColChanged: requestPaint()
-                                                onRCol2Changed: requestPaint()
-                                                onPaint: {
-                                                    var c = getContext("2d");
-                                                    c.reset();
-                                                    var cxR = width / 2, cyR = height / 2;
-                                                    var rad = Math.min(width, height) / 2 - 2;
-                                                    c.lineCap = "round";
+                                                // 4. Precision Apple Battery Ring (ONLY paints when Spring sweeps or value changes!)
+                                                Canvas {
+                                                    id: podRingCanvas
+                                                    anchors.fill: parent
+                                                    anchors.margins: 3.5
+                                                    antialiasing: true
+                                                    property real rPct: podRingSp.value
+                                                    property bool hasBat: podCol.hasVal
+                                                    property bool liveBat: podCol.isLive
+                                                    property bool dk: ccPal.dark
+                                                    onRPctChanged: requestPaint()
+                                                    onHasBatChanged: requestPaint()
+                                                    onLiveBatChanged: requestPaint()
+                                                    onDkChanged: requestPaint()
+                                                    Component.onCompleted: requestPaint()
+                                                    onPaint: {
+                                                        var c = getContext("2d");
+                                                        c.reset();
+                                                        var cxR = width / 2, cyR = height / 2;
+                                                        var rad = Math.min(width, height) / 2 - 2.2;
+                                                        c.lineCap = "round";
 
-                                                    // Fine recessed inner bezel track
-                                                    c.lineWidth = 1.6;
-                                                    c.strokeStyle = Qt.rgba(1, 1, 1, ccPal.dark ? 0.10 : 0.22);
-                                                    c.beginPath();
-                                                    c.arc(cxR, cyR, rad, 0, Math.PI * 2);
-                                                    c.stroke();
-
-                                                    if (liveBat) {
-                                                        var bCol = rPct <= 15 ? "#FF453A" : "#30D158";
+                                                        // Subtle recessed inner track
                                                         c.lineWidth = 2.4;
-                                                        c.strokeStyle = bCol;
+                                                        c.strokeStyle = dk ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.10);
                                                         c.beginPath();
-                                                        c.arc(cxR, cyR, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (rPct / 100));
+                                                        c.arc(cxR, cyR, rad, 0, Math.PI * 2);
                                                         c.stroke();
-                                                    } else {
-                                                        // Dual-tone gradient liquid-light shimmer arc + specular tip jewel
-                                                        var a0 = rPhase * (podNode.isCenter ? -0.78 : 0.96) + podNode.modelData.side * 1.4;
-                                                        var a1 = a0 + 1.95;
-                                                        var rg = c.createLinearGradient(cxR + Math.cos(a0) * rad, cyR + Math.sin(a0) * rad,
-                                                                                        cxR + Math.cos(a1) * rad, cyR + Math.sin(a1) * rad);
-                                                        rg.addColorStop(0.0, Qt.rgba(rCol2.r, rCol2.g, rCol2.b, 0.10));
-                                                        rg.addColorStop(0.55, Qt.rgba(rCol.r, rCol.g, rCol.b, 0.72));
-                                                        rg.addColorStop(1.0, Qt.rgba(1, 1, 1, 0.90));
-                                                        c.lineWidth = 2.2;
-                                                        c.strokeStyle = rg;
-                                                        c.beginPath();
-                                                        c.arc(cxR, cyR, rad, a0, a1);
-                                                        c.stroke();
+
+                                                        if (hasBat && rPct > 0.3) {
+                                                            var colHex = rPct <= 15 ? "#FF453A" : (rPct <= 25 ? "#FF9F0A" : "#30D158");
+                                                            var bc = Qt.color(colHex);
+                                                            c.lineWidth = 2.6;
+                                                            c.strokeStyle = Qt.rgba(bc.r, bc.g, bc.b, liveBat ? 0.98 : 0.62);
+                                                            c.beginPath();
+                                                            c.arc(cxR, cyR, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (rPct / 100));
+                                                            c.stroke();
+                                                        }
                                                     }
                                                 }
-                                            }
 
-                                            // 5. High-Clarity 3D Studio-Lit Galaxy Buds 4 Vector Artwork
-                                            BudsPodArt {
-                                                z: 2
-                                                anchors.centerIn: parent
-                                                width: podNode.isCenter ? 35 : 28
-                                                height: width
-                                                kind: podNode.modelData.kind
-                                                color: ccPal.fg
-                                                accentColor: root.earbudsState.connected ? "#30D158" : budsHeroSlot.modeColor
-                                            }
-
-                                            // 6. Minimalist Frosted Status Micro-Pill Below Contact Shadow
-                                            Rectangle {
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                y: parent.height + 7
-                                                width: podBadgeLbl.implicitWidth + 14
-                                                height: 17; radius: 8.5
-                                                color: ccPal.dark ? Qt.rgba(1, 1, 1, podMa.containsMouse ? 0.18 : 0.09)
-                                                                  : Qt.rgba(0, 0, 0, podMa.containsMouse ? 0.12 : 0.06)
-                                                border.width: 0.65
-                                                border.color: Qt.rgba(1, 1, 1, ccPal.dark ? 0.17 : 0.32)
-
-                                                Text {
-                                                    id: podBadgeLbl
+                                                // 5. Authentic 2026 Galaxy Buds4 Sculpted Artwork
+                                                BudsPodArt {
+                                                    z: 2
                                                     anchors.centerIn: parent
-                                                    text: (podNode.hasVal || root.earbudsState.connected)
-                                                          ? (podNode.modelData.shortTag + " · " + Math.round(podNode.pct) + "%")
-                                                          : podNode.modelData.fullTag
-                                                    color: (podNode.hasVal || root.earbudsState.connected || podMa.containsMouse) ? ccPal.fg : ccPal.fg2
-                                                    opacity: (podNode.hasVal || root.earbudsState.connected || podMa.containsMouse) ? 0.96 : 0.80
-                                                    font.family: root.fontForWeight(Font.DemiBold, ccPal.fam)
-                                                    font.pixelSize: 10; font.weight: Font.DemiBold
-                                                    font.letterSpacing: 0.25
+                                                    width: podCol.isCenter ? 40 : 32
+                                                    height: width
+                                                    kind: podCol.modelData.kind
+                                                    color: ccPal.fg
+                                                    dark: ccPal.dark
+                                                    connected: root.earbudsState.connected
+                                                    accentColor: podCol.hasVal && podCol.targetPct <= 15 ? "#FF453A" : "#30D158"
+                                                }
+
+                                                MouseArea {
+                                                    id: podMa
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: budsStage.triggerRipple()
                                                 }
                                             }
 
-                                            MouseArea {
-                                                id: podMa
-                                                anchors.fill: parent
-                                                hoverEnabled: true
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: budsStage.triggerSplash()
-                                            }
-                                        }
-                                    }
-
-                                    // ── Z-Strata 3 (Foreground Pass): Near-Side 3D Orbiting Light Droplets Passing IN FRONT of Orbs ──
-                                    Canvas {
-                                        id: frontOrbitCanvas
-                                        z: 4
-                                        anchors.fill: parent
-                                        enabled: false
-                                        antialiasing: true
-                                        property color mCol: budsHeroSlot.modeColor
-                                        property bool sp360: root.earbudsState.spatial360
-                                        property real pTiltX: budsHeroSlot.tiltX
-                                        property real pTiltY: budsHeroSlot.tiltY
-                                        onMColChanged: requestPaint()
-                                        onSp360Changed: requestPaint()
-                                        onPTiltXChanged: requestPaint()
-                                        onPTiltYChanged: requestPaint()
-                                        onPaint: {
-                                            var ctx = getContext("2d");
-                                            ctx.reset();
-                                            var cx = width / 2 - pTiltX * 3.4;
-                                            var cy = 62 - pTiltY * 2.2;
-                                            var ph = budsStage.wavePhase;
-                                            var col = mCol;
-                                            var orbRx = 98, orbRy = 27;
-
-                                            // Near-half (sin > 0) 3D foreground comet tails & luminous water droplets
-                                            for (var m = 0; m < 3; m++) {
-                                                var headA = ph * 0.95 + m * (Math.PI * 2 / 3);
-                                                for (var seg = 0; seg < 9; seg++) {
-                                                    var ta0 = headA - seg * 0.065;
-                                                    var ta1 = headA - (seg + 1) * 0.065;
-                                                    if (Math.sin(ta0) > 0.0) {
-                                                        var nearBoost = Math.sin(ta0);
-                                                        ctx.beginPath();
-                                                        ctx.moveTo(cx + Math.cos(ta0) * orbRx, cy + Math.sin(ta0) * orbRy);
-                                                        ctx.lineTo(cx + Math.cos(ta1) * orbRx, cy + Math.sin(ta1) * orbRy);
-                                                        ctx.lineWidth = (1.5 * (1 - seg / 9)) * (0.75 + 0.35 * nearBoost);
-                                                        ctx.strokeStyle = Qt.rgba(col.r, col.g, col.b, 0.28 * (1 - seg / 9) * (0.65 + 0.35 * nearBoost));
-                                                        ctx.stroke();
-                                                    }
+                                            // 6. Clean Apple-style Tabular Battery Readout on Unified Baseline (y = 90)
+                                            Row {
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                y: 90
+                                                spacing: 4
+                                                Text {
+                                                    text: podCol.modelData.tag
+                                                    color: ccPal.fg2
+                                                    opacity: 0.85
+                                                    font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                                    font.pixelSize: 11; font.weight: Font.DemiBold
+                                                    anchors.baseline: pctLbl.baseline
                                                 }
-                                                if (Math.sin(headA) > 0.0) {
-                                                    var hx = cx + Math.cos(headA) * orbRx;
-                                                    var hy = cy + Math.sin(headA) * orbRy;
-                                                    ctx.beginPath();
-                                                    ctx.arc(hx, hy, 3.6, 0, Math.PI * 2);
-                                                    ctx.fillStyle = Qt.rgba(col.r, col.g, col.b, 0.14);
-                                                    ctx.fill();
-                                                    ctx.beginPath();
-                                                    ctx.arc(hx, hy, 1.5, 0, Math.PI * 2);
-                                                    ctx.fillStyle = Qt.rgba(1, 1, 1, 0.85);
-                                                    ctx.fill();
+                                                Text {
+                                                    id: pctLbl
+                                                    text: podCol.hasVal ? (Math.round(podCol.targetPct) + "%") : "—"
+                                                    color: podCol.hasVal ? ccPal.fg : ccPal.fg2
+                                                    opacity: podCol.isLive ? 1.0 : (podCol.hasVal ? 0.86 : 0.65)
+                                                    font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                                    font.pixelSize: 12; font.weight: Font.DemiBold
                                                 }
-                                            }
-
-                                            // Front half of tilted 360° Spatial Audio gyroscopic orbit ring
-                                            if (sp360) {
-                                                ctx.save();
-                                                ctx.translate(cx, cy);
-                                                ctx.rotate(-0.26);
-                                                ctx.beginPath();
-                                                for (var s3 = 0; s3 <= 28; s3++) {
-                                                    var sa = (s3 / 56) * Math.PI * 2;
-                                                    var sx = Math.cos(sa) * 80;
-                                                    var sy = Math.sin(sa) * 33;
-                                                    if (s3 === 0) ctx.moveTo(sx, sy);
-                                                    else ctx.lineTo(sx, sy);
-                                                }
-                                                ctx.lineWidth = 1.35;
-                                                ctx.strokeStyle = Qt.rgba(0.22, 0.74, 0.97, 0.45);
-                                                ctx.stroke();
-                                                var nodeA = -ph * 1.4;
-                                                if (Math.sin(nodeA) >= -0.05) {
-                                                    ctx.beginPath();
-                                                    ctx.arc(Math.cos(nodeA) * 80, Math.sin(nodeA) * 33, 2.7, 0, Math.PI * 2);
-                                                    ctx.fillStyle = "#38BDF8";
-                                                    ctx.fill();
-                                                }
-                                                ctx.restore();
                                             }
                                         }
                                     }
                                 }
 
-                                // ── Bottom Control: Native MacShell `GlassSegmented` Water-Droplet Stretching Noise Control ──
-                                // Clicking OR dragging across Off · Ambient · ANC · Adaptive melts the marker into a stretching,
-                                // refractive Liquid Glass water-droplet lens that magnifies the words underneath!
+                                // ── Bottom Control: Native Stretching Water-Droplet `GlassSegmented` Noise Control ──
                                 GlassSegmented {
                                     z: 4
-                                    x: 12; y: 200
+                                    x: 14; y: 192
                                     height: 36
-                                    segWidth: (budsHeroSlot.width - 28) / 4
+                                    segWidth: (budsHeroSlot.width - 32) / 4
                                     readonly property var modeIds: ["off", "ambient", "adaptive", "anc"]
                                     model: ["Off", "Ambient", "Adaptive", "ANC"]
                                     current: Math.max(0, modeIds.indexOf(budsHeroSlot.ncMode))
-                                    onPicked: i => {
-                                        budsStage.triggerSplash();
-                                        root.earbudsAction("set-mode", modeIds[i]);
-                                    }
+                                    onPicked: i => root.earbudsAction("set-mode", modeIds[i])
                                     dark: ccPal.dark
                                     textColor: ccPal.fg
                                     fontFamily: ccPal.fam
                                     fontSize: 12
-                                    trackColor: ccPal.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.06)
-                                    trackBorder: ccPal.dark ? Qt.rgba(1, 1, 1, 0.13) : Qt.rgba(0, 0, 0, 0.08)
-                                    dividerColor: ccPal.dark ? Qt.rgba(1, 1, 1, 0.15) : Qt.rgba(0, 0, 0, 0.12)
-                                    pillColor: ccPal.dark ? Qt.rgba(1, 1, 1, 0.23) : "#FFFFFF"
+                                    trackColor: ccPal.dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.06)
+                                    trackBorder: ccPal.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08)
+                                    dividerColor: ccPal.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.12)
+                                    pillColor: ccPal.dark ? Qt.rgba(1, 1, 1, 0.24) : "#FFFFFF"
                                     baseColor: ccPal.dark ? "#1E222B" : "#F2F4F8"
                                     glass: root.liquidActive
                                     shaderUrl: root.glassShaderUrl
@@ -7605,21 +7413,217 @@ Scope {
                                     glassGrain: root.glassGrain
                                     glassTint: root.glassOpacity
                                     borderTint: root.menuBorderColor
-                                    lensStrength: 0.36
+                                    lensStrength: 0.38
                                     onGlassFailed: root.glassState = "failed"
                                 }
                             }
                         }
 
                         // ════════════════════════════════════════════════════════════════
-                        // BENTO ROW 2: 360° SPATIAL AUDIO & SAMSUNG GAMING MODE CAPSULES
+                        // ROW 2: LIQUID GLASS OUTPUT VOLUME & EXPANDABLE VOICE MIX SLIDER TILE
+                        // (Exact Control Center `cSound` Liquid Glass Water-Droplet `CCSlider`!)
+                        // ════════════════════════════════════════════════════════════════
+                        HubBento {
+                            id: hubAudioSlot
+                            seq: hubPop.openSeq; row: 2; col: 0; cornerR: 26
+                            width: parent.width
+
+                            Spring {
+                                id: mixOpenSp
+                                target: root.hubMixExpanded ? 1 : 0
+                                response: root.hubMixExpanded ? 0.34 : 0.24
+                                damping: root.hubMixExpanded ? 0.84 : 0.96
+                                animated: !root.reduceMotion
+                            }
+                            readonly property real mixP: Math.max(0, Math.min(1, mixOpenSp.value))
+                            height: Math.round(64 + 116 * mixP)
+
+                            CCTile {
+                                anchors.fill: parent
+                                t: ccPal; gx: hubg; radius: 26
+
+                                HoverHandler { id: hubSoundHov }
+
+                                // Top header: Output / Buds4 Volume + live % + Voice Mix toggle pill
+                                Item {
+                                    x: 14; y: 9
+                                    width: parent.width - 28; height: 18
+
+                                    Row {
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        spacing: 6
+                                        Text {
+                                            text: root.earbudsState.connected ? (budsHeroSlot.shortDeviceName + " Volume") : "Sound"
+                                            color: ccPal.fg
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.pixelSize: 12; font.weight: Font.DemiBold
+                                        }
+                                        Text {
+                                            text: root.muted ? "Muted" : (Math.round(root.volume * 100) + "%")
+                                            color: ccPal.fg2
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.pixelSize: 12; font.weight: Font.DemiBold
+                                        }
+                                    }
+
+                                    // Compact Voice Mix disclosure pill (reveals Call Voice & Mic Gain sliders)
+                                    Item {
+                                        id: mixPillBtn
+                                        anchors.right: parent.right
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        width: mixPillRow.implicitWidth + 14
+                                        height: 20
+                                        Rectangle {
+                                            anchors.fill: parent; radius: 10
+                                            color: root.hubMixExpanded
+                                                   ? "white"
+                                                   : (mixPillMa.containsMouse
+                                                      ? (ccPal.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.10))
+                                                      : (ccPal.dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.06)))
+                                            border.width: root.hubMixExpanded ? 0 : 0.6
+                                            border.color: ccPal.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08)
+                                            Behavior on color { ColorAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                                        }
+                                        Row {
+                                            id: mixPillRow
+                                            anchors.centerIn: parent
+                                            spacing: 4
+                                            Glyph {
+                                                width: 11; height: 11
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                kind: "sliders"
+                                                color: root.hubMixExpanded ? ccPal.accent : ccPal.fg2
+                                            }
+                                            Text {
+                                                text: "Mix"
+                                                color: root.hubMixExpanded ? Qt.rgba(0.07, 0.07, 0.09, 1) : ccPal.fg2
+                                                font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                                font.pixelSize: 11; font.weight: Font.DemiBold
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                        }
+                                        MouseArea {
+                                            id: mixPillMa
+                                            anchors.fill: parent; anchors.margins: -4
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.hubMixExpanded = !root.hubMixExpanded
+                                        }
+                                    }
+                                }
+
+                                // Primary Output Volume Liquid Glass Slider + Quick Mute Button
+                                CCSlider {
+                                    tileHover: hubSoundHov.hovered
+                                    t: ccPal
+                                    gx: hubg; glassMul: root.ccStyle === "macos" ? 3 : 1
+                                    x: 12; y: 29
+                                    width: parent.width - 24 - 36
+                                    value: root.muted ? 0 : root.volume
+                                    leftKind: "speaker"; leftLevel: 1
+                                    rightKind: "speaker"; rightLevel: 3
+                                    onMoved: v => root.setVolume(v)
+                                }
+                                CCBtn {
+                                    t: ccPal; gx: hubg
+                                    d: 28
+                                    glass: false
+                                    x: parent.width - 12 - 28; y: 29
+                                    kind: "speaker"; level: root.muted ? 0 : 3
+                                    on: root.muted
+                                    onClicked: root.toggleMute()
+                                }
+
+                                // Smoothly Unfolding Discord Call Voice & Mic Input Mix Sliders
+                                Item {
+                                    x: 0; y: 66
+                                    width: parent.width
+                                    height: Math.max(0, parent.height - 66)
+                                    clip: true
+                                    visible: hubAudioSlot.mixP > 0.01
+                                    opacity: Math.max(0, Math.min(1, (hubAudioSlot.mixP - 0.12) / 0.88))
+
+                                    Rectangle {
+                                        x: 14; y: 0
+                                        width: parent.width - 28; height: 1
+                                        color: ccPal.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.08)
+                                    }
+
+                                    // Call Voice Volume (0..150% mapped to 0..1)
+                                    Item {
+                                        x: 14; y: 10; width: parent.width - 28; height: 16
+                                        Text {
+                                            anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+                                            text: "Call Voice"
+                                            color: ccPal.fg2
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.pixelSize: 11; font.weight: Font.DemiBold
+                                        }
+                                        Text {
+                                            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                            text: root.discordState.deafened
+                                                  ? "Deafened"
+                                                  : (Math.round((root.discordState.voiceVolume !== undefined ? root.discordState.voiceVolume : 1.0) * 100) + "%")
+                                            color: ccPal.fg2
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.pixelSize: 11; font.weight: Font.DemiBold
+                                        }
+                                    }
+                                    CCSlider {
+                                        tileHover: hubSoundHov.hovered
+                                        t: ccPal
+                                        gx: hubg; glassMul: root.ccStyle === "macos" ? 3 : 1
+                                        x: 12; y: 26
+                                        width: parent.width - 24
+                                        value: root.discordState.deafened ? 0 : Math.min(1, (root.discordState.voiceVolume !== undefined ? root.discordState.voiceVolume : 1.0) / 1.5)
+                                        leftKind: "headphones"; leftLevel: 1
+                                        rightKind: "speaker"; rightLevel: 3
+                                        onMoved: v => root.discordAction("set-voice-vol", v * 1.5)
+                                    }
+
+                                    // Mic Input Volume (0..100%)
+                                    Item {
+                                        x: 14; y: 60; width: parent.width - 28; height: 16
+                                        Text {
+                                            anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter
+                                            text: "Mic Input"
+                                            color: ccPal.fg2
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.pixelSize: 11; font.weight: Font.DemiBold
+                                        }
+                                        Text {
+                                            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                                            text: root.micMuted ? "Muted" : (Math.round(root.micVolume * 100) + "%")
+                                            color: ccPal.fg2
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.pixelSize: 11; font.weight: Font.DemiBold
+                                        }
+                                    }
+                                    CCSlider {
+                                        tileHover: hubSoundHov.hovered
+                                        t: ccPal
+                                        gx: hubg; glassMul: root.ccStyle === "macos" ? 3 : 1
+                                        x: 12; y: 76
+                                        width: parent.width - 24
+                                        value: root.micMuted ? 0 : Math.min(1, root.micVolume)
+                                        leftKind: "mic"; leftLevel: 1
+                                        rightKind: "mic"; rightLevel: 3
+                                        onMoved: v => root.setMicVolume(v)
+                                    }
+                                }
+                            }
+                        }
+
+                        // ════════════════════════════════════════════════════════════════
+                        // ROW 3: 360° SPATIAL AUDIO & GAMING LOW-LATENCY CAPSULES
                         // ════════════════════════════════════════════════════════════════
                         Row {
                             width: parent.width
                             spacing: 8
 
                             HubBento {
-                                seq: hubPop.openSeq; row: 2; col: 0; cornerR: 33
+                                seq: hubPop.openSeq; row: 3; col: 0; cornerR: 33
                                 width: hubCol.halfW; height: 66
 
                                 CCTile {
@@ -7629,7 +7633,7 @@ Scope {
                                     clickable: true
                                     on: root.earbudsState.spatial360
                                     onClicked: {
-                                        budsStage.triggerSplash();
+                                        budsStage.triggerRipple();
                                         root.earbudsAction("toggle-360");
                                     }
 
@@ -7637,33 +7641,34 @@ Scope {
                                         plain: true
                                         t: ccPal; gx: hubg
                                         x: 12; anchors.verticalCenter: parent.verticalCenter
-                                        kind: "headphones"
+                                        kind: "spatial"
                                         on: root.earbudsState.spatial360
                                     }
                                     Column {
-                                        x: 60; anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width - 70
+                                        x: 58; anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 66
                                         spacing: 1
                                         Text {
                                             width: parent.width; elide: Text.ElideRight
-                                            text: "360° Audio"
+                                            text: "360° Spatial"
                                             color: sp360Tile.fg
-                                            font.family: root.fontForWeight(Font.DemiBold, ccPal.fam)
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
                                             font.pixelSize: 13; font.weight: Font.DemiBold
                                         }
                                         MorphText {
                                             animateWidth: false; duration: 320
                                             width: parent.width; elide: Text.ElideRight
-                                            text: root.earbudsState.spatial360 ? "Binaural On" : "Off"
+                                            text: root.earbudsState.spatial360 ? "HRTF On" : "Off"
                                             color: sp360Tile.fg2
-                                            font.family: root.fontForWeight(Font.Normal, ccPal.fam); font.pixelSize: 12
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.weight: Font.DemiBold; font.pixelSize: 12
                                         }
                                     }
                                 }
                             }
 
                             HubBento {
-                                seq: hubPop.openSeq; row: 2; col: 1; cornerR: 33
+                                seq: hubPop.openSeq; row: 3; col: 1; cornerR: 33
                                 width: hubCol.halfW; height: 66
 
                                 CCTile {
@@ -7684,14 +7689,14 @@ Scope {
                                         onTint: "#30D158"
                                     }
                                     Column {
-                                        x: 60; anchors.verticalCenter: parent.verticalCenter
-                                        width: parent.width - 70
+                                        x: 58; anchors.verticalCenter: parent.verticalCenter
+                                        width: parent.width - 66
                                         spacing: 1
                                         Text {
                                             width: parent.width; elide: Text.ElideRight
                                             text: "Gaming Mode"
                                             color: gameSyncTile.fg
-                                            font.family: root.fontForWeight(Font.DemiBold, ccPal.fam)
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
                                             font.pixelSize: 13; font.weight: Font.DemiBold
                                         }
                                         MorphText {
@@ -7699,7 +7704,8 @@ Scope {
                                             width: parent.width; elide: Text.ElideRight
                                             text: root.earbudsState.lowLatency ? "Low Latency" : "Off"
                                             color: gameSyncTile.fg2
-                                            font.family: root.fontForWeight(Font.Normal, ccPal.fam); font.pixelSize: 12
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.weight: Font.DemiBold; font.pixelSize: 12
                                         }
                                     }
                                 }
@@ -7707,14 +7713,14 @@ Scope {
                         }
 
                         // ════════════════════════════════════════════════════════════════
-                        // BENTO ROW 3: EQUALIZER SPECTRUM CAPSULE + ROUND TOUCH-LOCK BUTTON
+                        // ROW 4: EQUALIZER CAPSULE + TOUCH-LOCK CIRCLE BUTTON
                         // ════════════════════════════════════════════════════════════════
                         Row {
                             width: parent.width
                             spacing: 8
 
                             HubBento {
-                                seq: hubPop.openSeq; row: 3; col: 0; cornerR: 32
+                                seq: hubPop.openSeq; row: 4; col: 0; cornerR: 32
                                 width: parent.width - 72; height: 64
 
                                 CCTile {
@@ -7724,111 +7730,67 @@ Scope {
                                     clickable: true
                                     onClicked: root.earbudsEqExpanded = !root.earbudsEqExpanded
 
-                                    // 40×40 Spherical Liquid Glass 5-Band Spectrum Medallion (morphs live with active EQ preset!)
+                                    // Clean native Control Center 40×40 frosted medallion with spring-animated 5-bar EQ glyph (0% idle CPU!)
                                     Item {
-                                        id: eqOrbMedallion
+                                        id: eqMedallion
                                         x: 12; anchors.verticalCenter: parent.verticalCenter
                                         width: 40; height: 40
 
                                         property real pop: 0
                                         Connections {
                                             target: eqStudioSlot
-                                            function onPresetNameChanged() { eqOrbPopAnim.restart(); }
+                                            function onPresetNameChanged() { eqMedPop.restart(); }
                                         }
                                         SequentialAnimation {
-                                            id: eqOrbPopAnim
-                                            NumberAnimation { target: eqOrbMedallion; property: "pop"; to: 1; duration: 110; easing.type: Easing.OutCubic }
-                                            NumberAnimation { target: eqOrbMedallion; property: "pop"; to: 0; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 2.5 }
+                                            id: eqMedPop
+                                            NumberAnimation { target: eqMedallion; property: "pop"; to: 1; duration: 105; easing.type: Easing.OutCubic }
+                                            NumberAnimation { target: eqMedallion; property: "pop"; to: 0; duration: 360; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
                                         }
-                                        scale: 1 - 0.15 * pop
+                                        scale: 1 - 0.14 * pop
 
-                                        GGlass {
-                                            anchors.fill: parent
-                                            gx: hubg
-                                            cornerR: 20
-                                            thickness: 18
-                                            strengthMul: 1.32
-                                            tintMul: 0.72
-                                            flatInner: 0
-                                            shadowAmt: 0.42
+                                        Rectangle {
+                                            anchors.fill: parent; radius: 20
+                                            color: root.earbudsEqExpanded
+                                                   ? "white"
+                                                   : (ccPal.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.14))
+                                            Behavior on color { ColorAnimation { duration: 280; easing.type: Easing.OutCubic } }
                                         }
 
                                         Canvas {
-                                            anchors.fill: parent
+                                            id: eqBarGlyph
+                                            anchors.centerIn: parent
+                                            width: 22; height: 22
                                             antialiasing: true
-                                            property real ph: budsStage.wavePhase
-                                            property color c1: eqStudioSlot.eqCol1
-                                            property color c2: eqStudioSlot.eqCol2
                                             property real v0: eqStudioSlot.b0
                                             property real v1: eqStudioSlot.b1
                                             property real v2: eqStudioSlot.b3
                                             property real v3: eqStudioSlot.b5
                                             property real v4: eqStudioSlot.b6
-                                            onPhChanged: requestPaint()
-                                            onC1Changed: requestPaint()
-                                            onC2Changed: requestPaint()
+                                            property color barCol: root.earbudsEqExpanded ? ccPal.accent : ccPal.fg
                                             onV0Changed: requestPaint()
+                                            onV1Changed: requestPaint()
                                             onV2Changed: requestPaint()
+                                            onV3Changed: requestPaint()
                                             onV4Changed: requestPaint()
+                                            onBarColChanged: requestPaint()
+                                            Component.onCompleted: requestPaint()
                                             onPaint: {
                                                 var ctx = getContext("2d");
                                                 ctx.reset();
                                                 var cx = width / 2, cy = height / 2;
-                                                ctx.save();
-                                                ctx.beginPath();
-                                                ctx.arc(cx, cy, 18.6, 0, Math.PI * 2);
-                                                ctx.clip();
-
-                                                // Swirling dual-tone EQ mood aurora inside the glass sphere
-                                                var lx = cx + Math.cos(ph * 1.15) * 5.2;
-                                                var ly = cy + Math.sin(ph * 1.15) * 5.2;
-                                                var g1 = ctx.createRadialGradient(lx, ly, 1, lx, ly, 16);
-                                                g1.addColorStop(0.0, Qt.rgba(c1.r, c1.g, c1.b, 0.65));
-                                                g1.addColorStop(1.0, Qt.rgba(c1.r, c1.g, c1.b, 0.0));
-                                                ctx.fillStyle = g1;
-                                                ctx.fillRect(0, 0, width, height);
-
-                                                var lx2 = cx + Math.cos(-ph * 0.95 + 2.0) * 5.5;
-                                                var ly2 = cy + Math.sin(-ph * 0.95 + 2.0) * 5.5;
-                                                var g2 = ctx.createRadialGradient(lx2, ly2, 1, lx2, ly2, 15);
-                                                g2.addColorStop(0.0, Qt.rgba(c2.r, c2.g, c2.b, 0.55));
-                                                g2.addColorStop(1.0, Qt.rgba(c2.r, c2.g, c2.b, 0.0));
-                                                ctx.fillStyle = g2;
-                                                ctx.fillRect(0, 0, width, height);
-
-                                                // Top-left spherical droplet specular sheen
-                                                var sh = ctx.createRadialGradient(cx - 5.5, cy - 7.5, 0.5, cx - 4, cy - 5.5, 12.5);
-                                                sh.addColorStop(0.0, Qt.rgba(1, 1, 1, 0.32));
-                                                sh.addColorStop(1.0, Qt.rgba(1, 1, 1, 0.0));
-                                                ctx.fillStyle = sh;
-                                                ctx.fillRect(0, 0, width, height);
-
-                                                // 5 sculpted rounded EQ spectrum bars reflecting the active frequency curve
                                                 var vals = [v0, v1, v2, v3, v4];
                                                 ctx.lineCap = "round";
                                                 ctx.lineWidth = 2.15;
-                                                ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.95);
+                                                ctx.strokeStyle = barCol;
                                                 for (var bi = 0; bi < 5; bi++) {
-                                                    var bx = cx + (bi - 2) * 3.65;
-                                                    var wob = 1.1 * Math.sin(ph * 2.2 + bi * 0.9);
-                                                    var bh = Math.max(3.4, Math.min(15.5, 7.6 + vals[bi] * 5.8 + wob));
+                                                    var bx = cx + (bi - 2) * 3.8;
+                                                    var bh = Math.max(3.6, Math.min(14.8, 7.8 + vals[bi] * 5.2));
                                                     ctx.beginPath();
                                                     ctx.moveTo(bx, cy - bh / 2);
                                                     ctx.lineTo(bx, cy + bh / 2);
                                                     ctx.stroke();
                                                 }
-                                                ctx.restore();
                                             }
-                                        }
-
-                                        CornerBorder {
-                                            z: 2
-                                            anchors.fill: parent
-                                            cornerR: 20
-                                            dark: hubg.dark
-                                            tint: root.menuBorderColor
-                                            amount: 1
-                                            lineW: 1.0
                                         }
                                     }
 
@@ -7839,16 +7801,16 @@ Scope {
                                         Text {
                                             text: "Equalizer"
                                             color: ccPal.fg
-                                            font.family: root.fontForWeight(Font.DemiBold, ccPal.fam)
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
                                             font.pixelSize: 13; font.weight: Font.DemiBold
                                         }
                                         MorphText {
-                                            animateWidth: false; duration: 320
+                                            animateWidth: false; duration: 300
                                             width: parent.width; elide: Text.ElideRight
                                             text: eqStudioSlot.presetName
                                             color: ccPal.fg2
-                                            opacity: 0.78
-                                            font.family: root.fontForWeight(Font.Normal, ccPal.fam); font.pixelSize: 11
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.weight: Font.DemiBold; font.pixelSize: 12
                                         }
                                     }
 
@@ -7856,126 +7818,279 @@ Scope {
                                         anchors.right: parent.right; anchors.rightMargin: 14
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: 24; height: 24; radius: 12
-                                        color: ccPal.dark ? Qt.rgba(1, 1, 1, root.earbudsEqExpanded ? 0.14 : 0.07)
-                                                          : Qt.rgba(0, 0, 0, root.earbudsEqExpanded ? 0.10 : 0.05)
-                                        border.width: 0.6
-                                        border.color: Qt.rgba(1, 1, 1, ccPal.dark ? 0.14 : 0.25)
+                                        color: ccPal.dark ? Qt.rgba(1, 1, 1, root.earbudsEqExpanded ? 0.16 : 0.08)
+                                                          : Qt.rgba(0, 0, 0, root.earbudsEqExpanded ? 0.12 : 0.06)
+                                        Behavior on color { ColorAnimation { duration: 220 } }
                                         Glyph {
                                             anchors.centerIn: parent
                                             width: 10; height: 10
                                             kind: "chevR"
-                                            rotation: root.earbudsEqExpanded ? 90 : 0
-                                            Behavior on rotation { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 1.9 } }
+                                            Spring {
+                                                id: eqChevSp
+                                                target: root.earbudsEqExpanded ? 90 : 0
+                                                response: 0.28; damping: 0.72
+                                                animated: !root.reduceMotion
+                                            }
+                                            rotation: eqChevSp.value
                                             color: root.earbudsEqExpanded ? ccPal.fg : ccPal.fg2
                                         }
                                     }
                                 }
                             }
 
-                            // 1-Cell Circle Button: Touchpad Lock (turns solid white when locked, exact Control Center circle tile!)
+                            // 1-Cell Circle Button: Touchpad Lock (open shackle when unlocked, solid white + closed lock when locked)
                             HubBento {
-                                seq: hubPop.openSeq; row: 3; col: 1; cornerR: 32
+                                seq: hubPop.openSeq; row: 4; col: 1; cornerR: 32
                                 width: 64; height: 64
 
                                 CCTile {
+                                    id: touchLockTile
                                     anchors.fill: parent
                                     t: ccPal; gx: hubg; radius: 32
                                     clickable: true
                                     on: root.earbudsState.touchLock
                                     onClicked: root.earbudsAction("toggle-touch")
 
-                                    CCBtn {
-                                        plain: true
-                                        t: ccPal; gx: hubg
+                                    Column {
                                         anchors.centerIn: parent
-                                        kind: "lock"
-                                        on: root.earbudsState.touchLock
+                                        spacing: 2
+                                        Glyph {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: 19; height: 19
+                                            kind: root.earbudsState.touchLock ? "lock" : "unlock"
+                                            color: root.earbudsState.touchLock ? ccPal.accent : ccPal.fg
+                                            Behavior on color { ColorAnimation { duration: 260 } }
+                                        }
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: root.earbudsState.touchLock ? "Locked" : "Touch"
+                                            color: touchLockTile.fg2
+                                            font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                            font.pixelSize: 10; font.weight: Font.DemiBold
+                                        }
                                     }
                                 }
                             }
                         }
 
                         // ════════════════════════════════════════════════════════════════
-                        // BENTO ROW 4: MINIMAL TAHOE 2D WATER-DROPLET EQUALIZER DROPDOWN
+                        // ROW 5: EQUALIZER STUDIO (LIQUID SPRING FREQUENCY CURVE + 2D DROPLET PICKER)
                         // ════════════════════════════════════════════════════════════════
                         HubBento {
                             id: eqStudioSlot
-                            seq: hubPop.openSeq; row: 4; col: 0; cornerR: 21
+                            seq: hubPop.openSeq; row: 5; col: 0; cornerR: 26
                             width: parent.width
-                            readonly property real fullEqH: 72
-                            property real openP: root.earbudsEqExpanded ? 1 : 0
-                            Behavior on openP {
-                                NumberAnimation {
-                                    duration: root.earbudsEqExpanded ? 380 : 210
-                                    easing.type: root.earbudsEqExpanded ? Easing.OutBack : Easing.OutCubic
-                                    easing.overshoot: 1.14
-                                }
+
+                            readonly property real fullEqH: 154
+                            Spring {
+                                id: eqOpenSp
+                                target: root.earbudsEqExpanded ? 1 : 0
+                                response: root.earbudsEqExpanded ? 0.34 : 0.22
+                                damping: root.earbudsEqExpanded ? 0.84 : 0.98
+                                animated: !root.reduceMotion
                             }
+                            readonly property real openP: Math.max(0, Math.min(1.06, eqOpenSp.value))
                             height: Math.max(0, Math.round(fullEqH * Math.min(1.0, openP)))
                             visible: openP > 0.008
-                            glow: openP > 0.92
+                            glow: openP > 0.90
 
                             readonly property var eqList: root.earbudsState.supportedEq || ["Normal", "Bass Boost", "Soft", "Dynamic", "Clear", "Treble Boost"]
                             readonly property string presetName: root.earbudsState.eqPreset || "Dynamic"
                             readonly property int activeIdx: Math.max(0, eqList.indexOf(presetName))
 
-                            // Drives the 40×40 5-band spectrum medallion (`eqOrbMedallion`) on the collapsed Equalizer capsule above
                             readonly property var eqProfiles: ({
-                                "Normal":       { c1: "#94A3B8", c2: "#CBD5E1", b: [ 0.00,  0.00,  0.00,  0.00,  0.00,  0.00,  0.00] },
-                                "Bass Boost":   { c1: "#FB7185", c2: "#F59E0B", b: [ 0.92,  0.76,  0.32, -0.06,  0.04,  0.10,  0.08] },
-                                "Soft":         { c1: "#34D399", c2: "#2DD4BF", b: [ 0.24,  0.32,  0.18, -0.06, -0.26, -0.46, -0.58] },
-                                "Dynamic":      { c1: "#38BDF8", c2: "#A78BFA", b: [ 0.82,  0.54, -0.18, -0.10,  0.38,  0.74,  0.86] },
-                                "Clear":        { c1: "#22D3EE", c2: "#60A5FA", b: [-0.26, -0.14,  0.20,  0.70,  0.86,  0.52,  0.30] },
-                                "Treble Boost": { c1: "#C084FC", c2: "#F472B6", b: [-0.14, -0.08,  0.04,  0.24,  0.60,  0.86,  0.96] }
+                                "Normal":       { c: "#8E8E93", b: [ 0.00,  0.00,  0.00,  0.00,  0.00,  0.00,  0.00] },
+                                "Bass Boost":   { c: "#FF6B57", b: [ 0.90,  0.76,  0.34, -0.05,  0.04,  0.10,  0.08] },
+                                "Soft":         { c: "#30D158", b: [ 0.24,  0.32,  0.18, -0.06, -0.26, -0.46, -0.58] },
+                                "Dynamic":      { c: "#0A84FF", b: [ 0.80,  0.54, -0.18, -0.10,  0.38,  0.74,  0.86] },
+                                "Clear":        { c: "#32ADE6", b: [-0.26, -0.14,  0.20,  0.70,  0.86,  0.52,  0.30] },
+                                "Treble Boost": { c: "#BF5AF2", b: [-0.14, -0.08,  0.04,  0.24,  0.60,  0.86,  0.94] }
                             })
                             readonly property var curProf: eqProfiles[presetName] || eqProfiles["Dynamic"]
 
-                            property color eqCol1: curProf.c1
-                            property color eqCol2: curProf.c2
-                            Behavior on eqCol1 { ColorAnimation { duration: 380; easing.type: Easing.OutCubic } }
-                            Behavior on eqCol2 { ColorAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                            property color eqAccent: curProf.c
+                            Behavior on eqAccent { ColorAnimation { duration: 360; easing.type: Easing.OutCubic } }
 
-                            property real b0: curProf.b[0]
-                            property real b1: curProf.b[1]
-                            property real b3: curProf.b[3]
-                            property real b5: curProf.b[5]
-                            property real b6: curProf.b[6]
-                            Behavior on b0 { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.45 } }
-                            Behavior on b1 { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.45 } }
-                            Behavior on b3 { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.45 } }
-                            Behavior on b5 { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.45 } }
-                            Behavior on b6 { NumberAnimation { duration: 420; easing.type: Easing.OutBack; easing.overshoot: 1.45 } }
+                            // Seven true Apple Springs for fluid water-wave EQ curve morphing (0% idle CPU when settled!)
+                            Spring { id: sb0; target: eqStudioSlot.curProf.b[0]; response: 0.36; damping: 0.72; animated: !root.reduceMotion }
+                            Spring { id: sb1; target: eqStudioSlot.curProf.b[1]; response: 0.38; damping: 0.72; animated: !root.reduceMotion }
+                            Spring { id: sb2; target: eqStudioSlot.curProf.b[2]; response: 0.40; damping: 0.72; animated: !root.reduceMotion }
+                            Spring { id: sb3; target: eqStudioSlot.curProf.b[3]; response: 0.42; damping: 0.72; animated: !root.reduceMotion }
+                            Spring { id: sb4; target: eqStudioSlot.curProf.b[4]; response: 0.40; damping: 0.72; animated: !root.reduceMotion }
+                            Spring { id: sb5; target: eqStudioSlot.curProf.b[5]; response: 0.38; damping: 0.72; animated: !root.reduceMotion }
+                            Spring { id: sb6; target: eqStudioSlot.curProf.b[6]; response: 0.36; damping: 0.72; animated: !root.reduceMotion }
+                            readonly property real b0: sb0.value
+                            readonly property real b1: sb1.value
+                            readonly property real b2: sb2.value
+                            readonly property real b3: sb3.value
+                            readonly property real b4: sb4.value
+                            readonly property real b5: sb5.value
+                            readonly property real b6: sb6.value
 
                             Item {
                                 id: eqCardBody
                                 width: parent.width
                                 height: eqStudioSlot.fullEqH
                                 y: -(1 - Math.min(1.0, eqStudioSlot.openP)) * 10
-                                scale: 0.95 + 0.05 * eqStudioSlot.openP
+                                scale: 0.96 + 0.04 * Math.min(1.02, eqStudioSlot.openP)
                                 transformOrigin: Item.Top
-                                opacity: Math.max(0, Math.min(1, eqStudioSlot.openP * 1.35))
+                                opacity: Math.max(0, Math.min(1, eqStudioSlot.openP * 1.45))
 
-                                // Optical water-coalescing focus pull during unfold/fold (matches `hubPop` & `volPop`)
                                 readonly property bool unfolding: eqStudioSlot.openP > 0.01 && Math.abs(eqStudioSlot.openP - 1) > 0.012
                                 layer.enabled: unfolding
                                 layer.smooth: true
                                 layer.effect: MultiEffect {
                                     blurEnabled: true
-                                    blurMax: 24
-                                    blur: Math.pow(Math.max(0, 1 - Math.min(1, eqStudioSlot.openP)), 1.35) * 0.65
+                                    blurMax: 22
+                                    blur: Math.pow(Math.max(0, 1 - Math.min(1, eqStudioSlot.openP)), 1.35) * 0.58
                                     autoPaddingEnabled: true
                                 }
 
                                 CCTile {
                                     anchors.fill: parent
-                                    t: ccPal; gx: hubg; radius: 21
+                                    t: ccPal; gx: hubg; radius: 26
 
-                                    // Borderless 2D Tahoe Segmented Water Surface (exact 2D sibling of `GlassSegmented.qml`)
+                                    // ── Top Stage: Liquid Spring-Animated 7-Band Acoustic Frequency Curve ──
+                                    Canvas {
+                                        id: eqCurveCanvas
+                                        x: 14; y: 10
+                                        width: parent.width - 28
+                                        height: 58
+                                        antialiasing: true
+                                        property real p0: eqStudioSlot.b0
+                                        property real p1: eqStudioSlot.b1
+                                        property real p2: eqStudioSlot.b2
+                                        property real p3: eqStudioSlot.b3
+                                        property real p4: eqStudioSlot.b4
+                                        property real p5: eqStudioSlot.b5
+                                        property real p6: eqStudioSlot.b6
+                                        property color ac: eqStudioSlot.eqAccent
+                                        property bool dk: ccPal.dark
+                                        onP0Changed: requestPaint()
+                                        onP1Changed: requestPaint()
+                                        onP2Changed: requestPaint()
+                                        onP3Changed: requestPaint()
+                                        onP4Changed: requestPaint()
+                                        onP5Changed: requestPaint()
+                                        onP6Changed: requestPaint()
+                                        onAcChanged: requestPaint()
+                                        onDkChanged: requestPaint()
+                                        onVisibleChanged: if (visible) requestPaint()
+                                        Component.onCompleted: requestPaint()
+                                        onPaint: {
+                                            var ctx = getContext("2d");
+                                            ctx.reset();
+                                            var w = width, h = height;
+                                            if (w < 10 || h < 10) return;
+
+                                            var padX = 8, topY = 7, botY = h - 16;
+                                            var midY = (topY + botY) / 2;
+                                            var amp = (botY - topY) * 0.44;
+                                            var vals = [p0, p1, p2, p3, p4, p5, p6];
+                                            var span = w - padX * 2;
+
+                                            // Subtle studio frequency grid verticals (5 bands) + 0 dB center hairline
+                                            ctx.strokeStyle = dk ? Qt.rgba(1, 1, 1, 0.055) : Qt.rgba(0, 0, 0, 0.05);
+                                            ctx.lineWidth = 1;
+                                            for (var gi = 0; gi < 5; gi++) {
+                                                var gx = Math.round(padX + (gi / 4) * span) + 0.5;
+                                                ctx.beginPath();
+                                                ctx.moveTo(gx, topY - 1);
+                                                ctx.lineTo(gx, botY + 1);
+                                                ctx.stroke();
+                                            }
+                                            ctx.strokeStyle = dk ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.10);
+                                            ctx.beginPath();
+                                            ctx.moveTo(padX, midY);
+                                            ctx.lineTo(w - padX, midY);
+                                            ctx.stroke();
+
+                                            // Compute 7 control points
+                                            var pts = [];
+                                            for (var i = 0; i < 7; i++) {
+                                                pts.push({
+                                                    x: padX + (i / 6) * span,
+                                                    y: midY - vals[i] * amp
+                                                });
+                                            }
+
+                                            // Smooth quadratic midpoint spline path
+                                            function traceSpline() {
+                                                ctx.beginPath();
+                                                ctx.moveTo(pts[0].x, pts[0].y);
+                                                for (var j = 1; j < pts.length - 1; j++) {
+                                                    var mx = (pts[j].x + pts[j + 1].x) * 0.5;
+                                                    var my = (pts[j].y + pts[j + 1].y) * 0.5;
+                                                    ctx.quadraticCurveTo(pts[j].x, pts[j].y, mx, my);
+                                                }
+                                                ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+                                            }
+
+                                            // Translucent liquid gradient fill beneath curve
+                                            traceSpline();
+                                            ctx.lineTo(pts[pts.length - 1].x, botY + 2);
+                                            ctx.lineTo(pts[0].x, botY + 2);
+                                            ctx.closePath();
+                                            var fgGrad = ctx.createLinearGradient(0, topY, 0, botY + 2);
+                                            fgGrad.addColorStop(0.0, Qt.rgba(ac.r, ac.g, ac.b, dk ? 0.36 : 0.25));
+                                            fgGrad.addColorStop(0.75, Qt.rgba(ac.r, ac.g, ac.b, dk ? 0.08 : 0.05));
+                                            fgGrad.addColorStop(1.0, Qt.rgba(ac.r, ac.g, ac.b, 0.0));
+                                            ctx.fillStyle = fgGrad;
+                                            ctx.fill();
+
+                                            // Luminous anti-aliased acoustic spline stroke
+                                            traceSpline();
+                                            ctx.lineCap = "round";
+                                            ctx.lineJoin = "round";
+                                            ctx.lineWidth = 2.0;
+                                            ctx.strokeStyle = Qt.rgba(ac.r * 0.65 + 0.35, ac.g * 0.65 + 0.35, ac.b * 0.65 + 0.35, dk ? 0.95 : 0.88);
+                                            ctx.stroke();
+
+                                            // Subtle anchor jewels at low / mid / high control nodes
+                                            var keyIdx = [0, 3, 6];
+                                            for (var k = 0; k < keyIdx.length; k++) {
+                                                var pt = pts[keyIdx[k]];
+                                                ctx.beginPath();
+                                                ctx.arc(pt.x, pt.y, 2.3, 0, Math.PI * 2);
+                                                ctx.fillStyle = dk ? "rgba(255,255,255,0.92)" : "rgba(29,29,31,0.82)";
+                                                ctx.fill();
+                                            }
+                                        }
+                                    }
+
+                                    // Whisper-clean frequency axis ticks aligned precisely to the 5 vertical grid lines
+                                    Item {
+                                        x: 22; y: 55
+                                        width: parent.width - 44; height: 12
+                                        Repeater {
+                                            model: ["60Hz", "250Hz", "1kHz", "4kHz", "16kHz"]
+                                            delegate: Text {
+                                                required property string modelData
+                                                required property int index
+                                                readonly property real gx: (index / 4) * parent.width
+                                                x: index === 0 ? 0 : (index === 4 ? parent.width - implicitWidth : gx - implicitWidth / 2)
+                                                text: modelData
+                                                color: ccPal.fg2
+                                                opacity: 0.72
+                                                font.family: Fonts.forWeight(Font.DemiBold, root.boldFontFamily)
+                                                font.pixelSize: 9; font.weight: Font.DemiBold
+                                            }
+                                        }
+                                    }
+
+                                    // Hairline separator between acoustic curve and preset picker
+                                    Rectangle {
+                                        x: 14; y: 73
+                                        width: parent.width - 28; height: 1
+                                        color: ccPal.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.08)
+                                    }
+
+                                    // ── Bottom Stage: 2D Viscous Water-Droplet Preset Grid (click or drag!) ──
                                     Item {
                                         id: eqSeg2D
-                                        x: 5; y: 5
-                                        width: parent.width - 10
-                                        height: parent.height - 10
+                                        x: 8; y: 79
+                                        width: parent.width - 16
+                                        height: parent.height - 87
 
                                         readonly property real colGap: 2
                                         readonly property real rowGap: 2
@@ -7986,7 +8101,6 @@ Scope {
                                         function cellX(i) { return (i % 3) * (cellW + colGap); }
                                         function cellY(i) { return Math.floor(i / 3) * (cellH + rowGap); }
 
-                                        // 4 independent edges for 2D viscous surface-tension stretching
                                         property real pL: 0
                                         property real pR: 100
                                         property real pT: 0
@@ -7996,7 +8110,6 @@ Scope {
                                         property bool ready: false
                                         property bool dragging: false
 
-                                        // Water-droplet refraction state: swells into pure magnifying Liquid Glass while touched or sliding
                                         property bool hold: false
                                         readonly property bool glassOn: eqMa.pressed || hold
                                         property real pressT: glassOn ? 1 : 0
@@ -8009,7 +8122,6 @@ Scope {
                                         }
                                         Timer { id: eqHoldT; interval: 480; onTriggered: eqSeg2D.hold = false }
 
-                                        // Subtle clear-water meniscus ripple ring on selection
                                         property real ripP: 1
                                         property int ripIdx: 0
                                         NumberAnimation {
@@ -8082,7 +8194,7 @@ Scope {
                                             }
                                         }
 
-                                        // 1. Whisper-faint 1px vertical dividers between unselected neighbors (auto-dissolve next to active droplet)
+                                        // Subtle vertical dividers (dissolve next to active pill)
                                         Repeater {
                                             model: 4
                                             delegate: Rectangle {
@@ -8091,7 +8203,7 @@ Scope {
                                                 readonly property int colIdx: index % 2
                                                 readonly property int leftCell: rowIdx * 3 + colIdx
                                                 readonly property int rightCell: leftCell + 1
-                                                width: 1; height: 13
+                                                width: 1; height: 12
                                                 x: Math.round(eqSeg2D.cellX(leftCell) + eqSeg2D.cellW + eqSeg2D.colGap * 0.5)
                                                 y: Math.round(eqSeg2D.cellY(leftCell) + (eqSeg2D.cellH - height) / 2)
                                                 color: ccPal.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.11)
@@ -8100,7 +8212,7 @@ Scope {
                                             }
                                         }
 
-                                        // 2. Monochrome translucent water-meniscus ripple ring
+                                        // Clear water-meniscus selection ripple ring
                                         Rectangle {
                                             visible: eqSeg2D.ripP < 0.99
                                             x: eqSeg2D.cellX(eqSeg2D.ripIdx)
@@ -8110,10 +8222,10 @@ Scope {
                                             scale: 0.86 + 0.22 * eqSeg2D.ripP
                                             color: "transparent"
                                             border.width: 1
-                                            border.color: Qt.rgba(1, 1, 1, (ccPal.dark ? 0.20 : 0.32) * (1 - eqSeg2D.ripP))
+                                            border.color: Qt.rgba(1, 1, 1, (ccPal.dark ? 0.22 : 0.34) * (1 - eqSeg2D.ripP))
                                         }
 
-                                        // 3. The 2D Water-Droplet Marker: calm monochrome capsule at rest, magnifying Liquid Glass lens while moving
+                                        // Stretching 2D Liquid Glass Water-Droplet Marker
                                         Item {
                                             id: eqMarker
                                             z: 2
@@ -8128,9 +8240,9 @@ Scope {
                                             Rectangle {
                                                 anchors.fill: parent
                                                 radius: eqMarker.rad
-                                                color: ccPal.dark ? Qt.rgba(1, 1, 1, 0.23) : "#FFFFFF"
-                                                border.width: 1
-                                                border.color: ccPal.dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.08)
+                                                color: ccPal.dark ? Qt.rgba(1, 1, 1, 0.22) : "#FFFFFF"
+                                                border.width: 0.8
+                                                border.color: ccPal.dark ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.08)
                                                 opacity: root.liquidActive ? Math.max(0, Math.min(1, 1 - eqSeg2D.pressT * 1.4)) : 1
                                             }
 
@@ -8171,7 +8283,7 @@ Scope {
                                             }
                                         }
 
-                                        // 4. Pure Minimalist Preset Typography (zero boxes, zero colored dots)
+                                        // Minimalist Preset Typography
                                         Repeater {
                                             model: eqStudioSlot.eqList
                                             delegate: Item {
@@ -8189,17 +8301,17 @@ Scope {
                                                     anchors.centerIn: parent
                                                     text: modelData
                                                     color: ccPal.fg
-                                                    opacity: active ? 1.0 : (hovered ? 0.98 : 0.86)
+                                                    opacity: active ? 1.0 : (hovered ? 0.98 : 0.80)
                                                     Behavior on opacity { NumberAnimation { duration: 180 } }
                                                     scale: active ? (1.0 + 0.03 * eqSeg2D.pressT) : 1.0
-                                                    font.family: root.fontForWeight(active ? Font.DemiBold : Font.Medium, ccPal.fam)
+                                                    font.family: Fonts.forWeight(active ? Font.DemiBold : Font.Medium, root.boldFontFamily)
                                                     font.pixelSize: 12
                                                     font.weight: active ? Font.DemiBold : Font.Medium
                                                 }
                                             }
                                         }
 
-                                        // 5. Unified Click & 2D Viscous Water-Droplet Drag Surface
+                                        // Unified Click & 2D Viscous Drag Surface
                                         MouseArea {
                                             id: eqMa
                                             z: 4
@@ -8259,7 +8371,6 @@ Scope {
                                                 vx = vx * 0.5 + (p.x - lastX) * 0.5;
                                                 vy = vy * 0.5 + (p.y - lastY) * 0.5;
                                                 lastX = p.x; lastY = p.y;
-                                                // Subtle viscous velocity stretch along drag vector
                                                 var sx = Math.min(6, Math.abs(vx) * 0.35);
                                                 var sy = Math.min(3, Math.abs(vy) * 0.25);
                                                 eqSeg2D.pL = cx - w / 2 - (vx < 0 ? sx : 0);

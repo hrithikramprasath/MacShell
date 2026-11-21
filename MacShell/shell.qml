@@ -427,13 +427,16 @@ ShellRoot {
         target: "glass"
         function captures(on: bool): void { macDock.windowCapture = on; }
     }
-    // qs -c MacShell ipc call hub toggle | open | close
+    // qs -c MacShell ipc call hub toggle | open | close | eq <bool> | mix <bool> | mode <off|ambient|adaptive|anc> | preset <name>
     IpcHandler {
         target: "hub"
         function toggle(): void { macBar.hubPopRequest("toggle"); }
         function open(): void { macBar.hubPopRequest("open"); }
         function close(): void { macBar.hubPopRequest("close"); }
         function eq(open: bool): void { macBar.earbudsEqExpanded = open; }
+        function mix(open: bool): void { macBar.hubMixExpanded = open; }
+        function mode(m: string): void { macBar.earbudsAction("set-mode", m); }
+        function preset(p: string): void { macBar.earbudsAction("set-eq", p); }
     }
     // qs -c MacShell ipc call cc toggle | open | close
     IpcHandler {
