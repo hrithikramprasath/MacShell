@@ -8,6 +8,7 @@ Discord API tokens or plugins.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -149,11 +150,10 @@ def get_status():
     channel_label = "Connected" if in_call else ("Standby" if proc_running else "Offline")
     if win and win.get("title"):
         t = win["title"]
-        parts = [
-            p.strip()
-            for p in t.replace(" - Vesktop", "").replace("Discord |", "").split("|")
-            if p.strip()
-        ]
+        t = re.sub(r"^\s*(?:\(\d+\)|[•·])\s*", "", t)
+        t = re.sub(r"\s*[-–—]\s*(Vesktop|Discord|Equibop|Legcord|WebCord|ArmCord)\s*$", "", t, flags=re.I)
+        t = re.sub(r"^(Vesktop|Discord)\s*\|\s*", "", t, flags=re.I)
+        parts = [p.strip() for p in t.split("|") if p.strip()]
         if parts:
             channel_label = " \u00b7 ".join(parts[:2])
 
@@ -210,9 +210,17 @@ def toggle_deaf(explicit=None):
     for s in out_streams:
         run_cmd(["wpctl", "set-mute", str(s["id"]), target_val], timeout=0.8)
     if target_deaf:
+        saved["preDeafenMuted"] = bool(saved.get("muted", False))
         run_cmd(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "1"], timeout=0.8)
         for s in in_streams:
             run_cmd(["wpctl", "set-mute", str(s["id"]), "1"], timeout=0.8)
+    else:
+        restore_muted = bool(saved.get("preDeafenMuted", False))
+        if not restore_muted:
+            run_cmd(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "0"], timeout=0.8)
+            for s in in_streams:
+                run_cmd(["wpctl", "set-mute", str(s["id"]), "0"], timeout=0.8)
+        saved["muted"] = restore_muted
     win = get_discord_window()
     if win and win.get("address"):
         run_cmd(
@@ -223,7 +231,7 @@ def toggle_deaf(explicit=None):
     if target_deaf:
         saved["muted"] = True
     save_state(saved)
-    return {"ok": True, "deafened": target_deaf}
+    return {"ok": True, "deafened": target_deaf, "muted": bool(saved.get("muted", False))}
 
 
 def set_voice_vol(val):

@@ -31,6 +31,7 @@ RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
 STATE_PATH = os.path.join(CONFIG_HOME, "macshell", "earbuds-state.json")
 DRIVERS_DIR = os.path.join(CONFIG_HOME, "macshell", "earbuds.d")
 SPATIAL_PID_FILE = os.path.join(RUNTIME_DIR, "macshell-spatial360.pid")
+SPATIAL_PREV_SINK_FILE = os.path.join(RUNTIME_DIR, "macshell-spatial360.prev-sink")
 SPATIAL_SOFA_CONF = os.path.join(CONFIG_HOME, "macshell", "spatial-sofa.conf")
 UNIX_SOCK_PATH = os.path.join(RUNTIME_DIR, "macshell-earbuds.sock")
 
@@ -233,8 +234,12 @@ def get_earbuds_battery(fallback_bat, st=None):
         bat_l = st.get("batteryL")
         bat_r = st.get("batteryR")
         bat_case = st.get("batteryCase")
-        if bat_l is not None or bat_r is not None:
-            return {"left": bat_l or fallback_bat, "right": bat_r or fallback_bat, "case": bat_case}
+        if bat_l is not None or bat_r is not None or bat_case is not None:
+            return {
+                "left": bat_l if bat_l is not None else fallback_bat,
+                "right": bat_r if bat_r is not None else fallback_bat,
+                "case": bat_case,
+            }
     gb_cache = os.path.join(CONFIG_HOME, "GalaxyBudsClient", "state.json")
     if os.path.exists(gb_cache):
         try:
@@ -255,10 +260,40 @@ def get_earbuds_battery(fallback_bat, st=None):
 def get_active_bt_codec():
     raw = run_cmd(["pactl", "list", "sinks"], timeout=0.7)
     if raw:
+        blocks = raw.split("Sink #")
+        for blk in blocks:
+            if "bluez_output" not in blk and "bluez_sink" not in blk:
+                continue
+            m = re.search(r'api\.bluez5\.codec\s*=\s*"([^"]+)"', blk)
+            if m:
+                c = m.group(1).strip().lower()
+                pretty = {
+                    "sbc_xq": "SBC-XQ",
+                    "sbc": "SBC",
+                    "aac": "AAC",
+                    "ldac": "LDAC",
+                    "ssc": "SSC",
+                    "aptx_hd": "aptX HD",
+                    "aptx": "aptX",
+                    "lc3": "LC3",
+                    "msbc": "HFP mSBC",
+                    "cvsd": "HFP",
+                }
+                return pretty.get(c, c.upper().replace("_", "-"))
         m = re.search(r'api\.bluez5\.codec\s*=\s*"([^"]+)"', raw)
         if m:
-            return m.group(1).upper()
+            return m.group(1).upper().replace("_", "-")
     return "A2DP Stereo"
+
+
+def _move_sink_inputs_to(sink_name: str):
+    if not sink_name or not command_exists("pactl"):
+        return
+    out = run_cmd(["pactl", "list", "short", "sink-inputs"], timeout=0.8)
+    for line in out.splitlines():
+        parts = line.split()
+        if parts and parts[0].isdigit():
+            run_cmd(["pactl", "move-sink-input", parts[0], sink_name], timeout=0.6)
 
 
 def is_spatial_running():
@@ -279,6 +314,14 @@ def is_spatial_running():
 def set_spatial_360(enable):
     currently_on = is_spatial_running()
     if enable and not currently_on:
+        if command_exists("pactl"):
+            prev_sink = run_cmd(["pactl", "get-default-sink"], timeout=0.8)
+            if prev_sink and "macshell_spatial_360" not in prev_sink:
+                try:
+                    with open(SPATIAL_PREV_SINK_FILE, "w", encoding="utf-8") as f:
+                        f.write(prev_sink)
+                except Exception:
+                    pass
         cmd = None
         if not os.path.exists(SPATIAL_SOFA_CONF):
             for candidate in [
@@ -312,12 +355,23 @@ def set_spatial_360(enable):
                     f.write(str(proc.pid))
             except Exception:
                 pass
-            if command_exists("wpctl"):
+            if command_exists("pactl"):
                 subprocess.Popen(
                     [
                         "sh",
                         "-c",
-                        'sleep 0.35; id=$(wpctl status | awk \'/macshell_spatial_360/ {gsub(/[^0-9]/,"",$1); print $1; exit}\'); [ -n "$id" ] && wpctl set-default "$id"',
+                        (
+                            'for i in 1 2 3 4 5 6 7 8; do '
+                            '  if pactl list short sinks 2>/dev/null | grep -q "macshell_spatial_360"; then '
+                            '    pactl set-default-sink macshell_spatial_360 2>/dev/null; '
+                            '    for si in $(pactl list short sink-inputs 2>/dev/null | awk \'{print $1}\'); do '
+                            '      pactl move-sink-input "$si" macshell_spatial_360 2>/dev/null; '
+                            '    done; '
+                            '    exit 0; '
+                            '  fi; '
+                            '  sleep 0.12; '
+                            'done'
+                        ),
                     ],
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
@@ -334,12 +388,33 @@ def set_spatial_360(enable):
             os.remove(SPATIAL_PID_FILE)
         except Exception:
             pass
-        if command_exists("wpctl"):
+        if command_exists("pactl"):
+            prev_sink = ""
+            if os.path.exists(SPATIAL_PREV_SINK_FILE):
+                try:
+                    with open(SPATIAL_PREV_SINK_FILE, "r", encoding="utf-8") as f:
+                        prev_sink = f.read().strip()
+                    os.remove(SPATIAL_PREV_SINK_FILE)
+                except Exception:
+                    pass
             subprocess.Popen(
                 [
                     "sh",
                     "-c",
-                    'sleep 0.2; id=$(wpctl status | awk \'/bluez_output|bluez_sink/ {gsub(/[^0-9]/,"",$1); print $1; exit}\'); [ -n "$id" ] && wpctl set-default "$id"',
+                    (
+                        'sleep 0.18; '
+                        'target=$(pactl list short sinks 2>/dev/null | awk \'/bluez_output|bluez_sink/ {print $2; exit}\'); '
+                        'if [ -z "$target" ] && [ -n "$1" ] && pactl list short sinks 2>/dev/null | grep -qF "$1"; then target="$1"; fi; '
+                        'if [ -z "$target" ]; then target=$(pactl list short sinks 2>/dev/null | awk \'!/macshell_spatial_360/ {print $2; exit}\'); fi; '
+                        'if [ -n "$target" ]; then '
+                        '  pactl set-default-sink "$target" 2>/dev/null; '
+                        '  for si in $(pactl list short sink-inputs 2>/dev/null | awk \'{print $1}\'); do '
+                        '    pactl move-sink-input "$si" "$target" 2>/dev/null; '
+                        '  done; '
+                        'fi'
+                    ),
+                    "_",
+                    prev_sink,
                 ],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
@@ -530,6 +605,7 @@ def get_status():
         "driver": drv["id"],
         "codec": get_active_bt_codec() if connected else "Standby",
         "battery": bat,
+        "batteryLive": connected and (bat["left"] is not None or bat["right"] is not None or bat["case"] is not None),
         "noiseControl": st.get("noiseControl", "anc"),
         "supportedModes": drv["modes"],
         "eqPreset": st.get("eqPreset", "Dynamic"),
