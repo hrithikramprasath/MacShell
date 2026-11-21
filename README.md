@@ -203,12 +203,12 @@ git clone -b main https://github.com/hrithikramprasath/MacShell.git ~/MacShell
 cd ~/MacShell && ./setup.sh
 ```
 
-#### Seamless Upstream Syncing
-Whenever the original repository (`0-ss/MacShell`) releases new updates or bug fixes, simply run:
+#### Clean One-Command Reinstall / Update
+Whenever new commits are pushed to `hrithikramprasath/MacShell`, simply run:
 ```bash
 macshell-sync-upstream
 ```
-This pulls upstream changes, cleanly 3-way merges them on top of your custom features, pushes to your GitHub fork, and deploys live with zero conflicts!
+This cleanly resets your local clone to the latest `hrithikramprasath/MacShell` `main` (without git merging, so merge conflicts never happen) and reinstalls MacShell, MacLock, helper scripts, and services live.
 
 ---
 

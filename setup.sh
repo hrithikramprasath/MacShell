@@ -179,12 +179,21 @@ fi
 REPO_DIR="${HOME}/MacShell"
 log_step "Setting up MacShell repository in $REPO_DIR..."
 if [ -d "$REPO_DIR/.git" ]; then
-    log_info "Existing repository detected. Updating to latest main..."
+    log_info "Existing repository detected. Resetting cleanly to latest main..."
     cd "$REPO_DIR"
-    git remote set-url origin https://github.com/hrithikramprasath/MacShell.git 2>/dev/null || true
-    git fetch origin main
-    git checkout main
-    git pull --ff-only origin main || true
+    git merge --abort >/dev/null 2>&1 || true
+    git rebase --abort >/dev/null 2>&1 || true
+    git cherry-pick --abort >/dev/null 2>&1 || true
+    rm -f .git/MERGE_HEAD .git/MERGE_MSG .git/MERGE_MODE 2>/dev/null || true
+    if git remote get-url origin >/dev/null 2>&1; then
+        git remote set-url origin https://github.com/hrithikramprasath/MacShell.git
+    else
+        git remote add origin https://github.com/hrithikramprasath/MacShell.git
+    fi
+    git fetch --prune origin "+refs/heads/main:refs/remotes/origin/main"
+    git checkout -f -B main origin/main
+    git reset --hard origin/main
+    git clean -fd >/dev/null 2>&1 || true
 else
     log_info "Cloning hrithikramprasath/MacShell..."
     git clone -b main https://github.com/hrithikramprasath/MacShell.git "$REPO_DIR"
@@ -381,11 +390,9 @@ echo "  • SUPER + R            : Spotlight App Launcher"
 echo ""
 echo "How future updates work:"
 echo "  1. Automatic Daily Updates: macshell-update pulls the latest commits from your fork."
-echo "  2. Syncing Upstream Releases: Whenever the original creator (0-ss) pushes updates,"
-echo "     simply run:"
+echo "  2. Clean Reinstall from Repo: Whenever you want to pull and reinstall the latest"
+echo "     version from hrithikramprasath/MacShell with zero merge conflicts, simply run:"
 echo "       ${CYAN}macshell-sync-upstream${RESET}"
-echo "     This fetches 0-ss/MacShell, cleanly 3-way merges their new features on top of"
-echo "     your custom Hub, Bento, and Equalizer, and deploys it live with zero conflicts!"
 echo ""
 
 if [ "$IN_WAYLAND" = 0 ]; then

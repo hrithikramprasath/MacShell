@@ -1,56 +1,177 @@
 #!/usr/bin/env bash
-# macshell-sync-upstream: fetches new upstream 0-ss/MacShell releases into ~/MacShell,
-# 3-way merges them cleanly with your custom features, pushes to hrithikramprasath/MacShell,
-# and applies the merged update live without losing any customizations.
+# macshell-sync-upstream: cleanly pulls the latest MacShell from hrithikramprasath/MacShell
+# (never performs git merges, so merge conflicts can never happen) and reinstalls everything live.
 set -euo pipefail
 
-REPO_DIR="${HOME}/MacShell"
-if [ ! -d "$REPO_DIR/.git" ]; then
-    echo "error: $REPO_DIR is not a git repository." >&2
-    exit 1
-fi
-cd "$REPO_DIR"
-
-# Ensure remotes exist
-if ! git remote get-url upstream >/dev/null 2>&1; then
-    git remote add upstream https://github.com/0-ss/MacShell.git
-fi
-
-echo "==> Fetching upstream 0-ss/MacShell..."
-git fetch --tags upstream
-git checkout main
-git pull --ff-only origin main || true
-
-if git merge-base --is-ancestor upstream/main HEAD; then
-    echo "  ✓ Already synced with latest upstream 0-ss/MacShell ($(cat MacShell/VERSION 2>/dev/null || echo 'current'))."
-else
-    echo "==> Merging upstream/main into your fork..."
-    git merge --no-edit -m "chore(sync): merge upstream 0-ss/MacShell changes into fork" upstream/main
-    git push origin main || echo "  (Local merge complete; push to origin skipped or offline)"
-fi
-
-SHA="$(git rev-parse HEAD)"
-echo "==> Deploying merged MacShell ($SHA) to ~/.config/quickshell/MacShell..."
-MACSHELL_REPO="hrithikramprasath/MacShell" MACSHELL_BRANCH="main" MACSHELL_CHANNEL="main" \
-    bash "$REPO_DIR/install.sh" --update --yes --no-deps --from-dir "$REPO_DIR" --resolved-id "$SHA" --resolved-type "branch"
-
-# Ensure local binaries and helpers are synced
-mkdir -p "$HOME/.local/bin" "$HOME/.config/macshell" "$HOME/.config/systemd/user"
-for tool in mac-discord-ctl mac-earbuds-ctl mac-media-ctl mac-shot-full mac-shot-region mac-record-toggle; do
-    [ -f "$REPO_DIR/MacShell/assets/$tool" ] && install -m 755 "$REPO_DIR/MacShell/assets/$tool" "$HOME/.local/bin/$tool"
-done
-[ -f "$REPO_DIR/bin/macshell-sync-upstream" ] && install -m 755 "$REPO_DIR/bin/macshell-sync-upstream" "$HOME/.local/bin/macshell-sync-upstream"
-[ -f "$REPO_DIR/MacShell/assets/spatial-sofa.conf" ] && [ ! -f "$HOME/.config/macshell/spatial-sofa.conf" ] && install -m 644 "$REPO_DIR/MacShell/assets/spatial-sofa.conf" "$HOME/.config/macshell/spatial-sofa.conf" || true
-[ -f "$REPO_DIR/MacShell/assets/macshell-earbuds-sync.service" ] && install -m 644 "$REPO_DIR/MacShell/assets/macshell-earbuds-sync.service" "$HOME/.config/systemd/user/macshell-earbuds-sync.service" && systemctl --user daemon-reload 2>/dev/null && systemctl --user enable --now macshell-earbuds-sync.service 2>/dev/null || true
-if [ -f "$REPO_DIR/config/systemd/macshell.service" ]; then
-    install -m 644 "$REPO_DIR/config/systemd/macshell.service" "$HOME/.config/systemd/user/macshell.service"
-    rm -f "$HOME/.config/systemd/user/default.target.wants/macshell.service" 2>/dev/null || true
-    systemctl --user reset-failed macshell.service 2>/dev/null || true
-    systemctl --user daemon-reload 2>/dev/null || true
-    systemctl --user reenable macshell.service 2>/dev/null || systemctl --user enable macshell.service 2>/dev/null || true
-    if systemctl --user show-environment 2>/dev/null | grep -q '^WAYLAND_DISPLAY='; then
-        systemctl --user restart macshell.service 2>/dev/null || true
+CLEANUP_TMP=""
+cleanup_tmp() {
+    if [ -n "${CLEANUP_TMP:-}" ] && [ -d "$CLEANUP_TMP" ]; then
+        rm -rf "$CLEANUP_TMP"
     fi
-fi
+}
+trap cleanup_tmp EXIT
 
-echo "  ✓ Upstream changes seamlessly merged and live!"
+usage() {
+    cat <<'EOF'
+Usage: macshell-sync-upstream [options]
+
+Cleanly syncs the latest MacShell from hrithikramprasath/MacShell (without git
+merging, eliminating merge conflicts) and reinstalls MacShell, MacLock, helper
+tools, and services live.
+
+Options:
+  --with-deps      Also run dependency checks via install.sh
+  --branch <name>  Branch to install (default: main)
+  --repo <o/r>     GitHub repo to install from (default: hrithikramprasath/MacShell)
+  -h, --help       Show this help message
+EOF
+}
+
+main() {
+    local REPO="${MACSHELL_REPO:-hrithikramprasath/MacShell}"
+    local BRANCH="${MACSHELL_BRANCH:-main}"
+    local REPO_DIR="${MACSHELL_REPO_DIR:-${HOME}/MacShell}"
+    local WITH_DEPS=0
+
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --with-deps) WITH_DEPS=1 ;;
+            --branch)
+                [ $# -ge 2 ] || { echo "error: --branch requires a value" >&2; exit 2; }
+                BRANCH="$2"; shift
+                ;;
+            --repo)
+                [ $# -ge 2 ] || { echo "error: --repo requires a value" >&2; exit 2; }
+                REPO="$2"; shift
+                ;;
+            -h|--help) usage; exit 0 ;;
+            *) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
+        esac
+        shift
+    done
+
+    local REPO_URL="https://github.com/${REPO}.git"
+    local SHA=""
+    local SRC_DIR="$REPO_DIR"
+
+    # Leave REPO_DIR in case the user ran this command from inside ~/MacShell
+    cd "$HOME"
+
+    fresh_clone() {
+        local parent
+        parent="$(dirname "$REPO_DIR")"
+        mkdir -p "$parent"
+        CLEANUP_TMP="$(mktemp -d "${parent}/.MacShell-sync.XXXXXX")"
+        echo "  -> Fresh cloning ${REPO_URL} (${BRANCH})..."
+        git clone --depth 1 -b "$BRANCH" "$REPO_URL" "$CLEANUP_TMP/repo"
+        rm -rf "$REPO_DIR"
+        mv "$CLEANUP_TMP/repo" "$REPO_DIR"
+        rm -rf "$CLEANUP_TMP"
+        CLEANUP_TMP=""
+    }
+
+    echo "==> Syncing latest ${REPO} (${BRANCH})..."
+    if command -v git >/dev/null 2>&1; then
+        if [ -d "$REPO_DIR/.git" ]; then
+            # Abort any in-progress merge/rebase/cherry-pick left over from earlier conflicts
+            git -C "$REPO_DIR" merge --abort >/dev/null 2>&1 || true
+            git -C "$REPO_DIR" rebase --abort >/dev/null 2>&1 || true
+            git -C "$REPO_DIR" cherry-pick --abort >/dev/null 2>&1 || true
+            rm -f "$REPO_DIR/.git/MERGE_HEAD" "$REPO_DIR/.git/MERGE_MSG" "$REPO_DIR/.git/MERGE_MODE" 2>/dev/null || true
+
+            # Point origin to our repo
+            if git -C "$REPO_DIR" remote get-url origin >/dev/null 2>&1; then
+                git -C "$REPO_DIR" remote set-url origin "$REPO_URL"
+            else
+                git -C "$REPO_DIR" remote add origin "$REPO_URL"
+            fi
+
+            # Force-reset local branch to origin/$BRANCH with zero merging; fall back to fresh clone if broken
+            if git -C "$REPO_DIR" fetch --prune origin "+refs/heads/${BRANCH}:refs/remotes/origin/${BRANCH}" \
+               && git -C "$REPO_DIR" checkout -f -B "$BRANCH" "origin/$BRANCH" \
+               && git -C "$REPO_DIR" reset --hard "origin/$BRANCH"; then
+                git -C "$REPO_DIR" clean -fd >/dev/null 2>&1 || true
+            else
+                echo "  ! Local git state could not be reset cleanly; performing a fresh clone..."
+                fresh_clone
+            fi
+        else
+            fresh_clone
+        fi
+        SHA="$(git -C "$REPO_DIR" rev-parse HEAD)"
+    else
+        CLEANUP_TMP="$(mktemp -d)"
+        SRC_DIR="$CLEANUP_TMP/src"
+        mkdir -p "$SRC_DIR"
+        echo "  -> Downloading archive from ${REPO} (${BRANCH})..."
+        curl -fsSL --max-time 180 "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" \
+            | tar -xz --strip-components=1 -C "$SRC_DIR"
+        SHA="$(curl -fsSL --max-time 15 -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/${REPO}/commits/${BRANCH}" 2>/dev/null | head -c 40 || true)"
+        SHA="${SHA:-$BRANCH}"
+    fi
+
+    echo "==> Reinstalling MacShell (${SHA:0:12}) from ${REPO}..."
+    local -a install_args=(
+        --update --yes
+        --from-dir "$SRC_DIR"
+        --resolved-id "$SHA"
+        --resolved-type "branch"
+    )
+    if [ "$WITH_DEPS" -eq 0 ]; then
+        install_args+=(--no-deps)
+    fi
+
+    MACSHELL_REPO="$REPO" MACSHELL_BRANCH="$BRANCH" MACSHELL_CHANNEL="$BRANCH" \
+        bash "$SRC_DIR/install.sh" "${install_args[@]}"
+
+    # Ensure local binaries, configs, and systemd user units are fully synced
+    mkdir -p "$HOME/.local/bin" "$HOME/.config/macshell" "$HOME/.config/systemd/user"
+    for tool in mac-discord-ctl mac-earbuds-ctl mac-media-ctl mac-shot-full mac-shot-region mac-record-toggle; do
+        [ -f "$SRC_DIR/MacShell/assets/$tool" ] && install -m 755 "$SRC_DIR/MacShell/assets/$tool" "$HOME/.local/bin/$tool"
+    done
+    [ -f "$SRC_DIR/bin/macshell-sync-upstream" ] && install -m 755 "$SRC_DIR/bin/macshell-sync-upstream" "$HOME/.local/bin/macshell-sync-upstream"
+    [ -f "$SRC_DIR/MacShell/assets/spatial-sofa.conf" ] && [ ! -f "$HOME/.config/macshell/spatial-sofa.conf" ] && install -m 644 "$SRC_DIR/MacShell/assets/spatial-sofa.conf" "$HOME/.config/macshell/spatial-sofa.conf" || true
+    if [ -f "$SRC_DIR/MacShell/assets/macshell-earbuds-sync.service" ]; then
+        install -m 644 "$SRC_DIR/MacShell/assets/macshell-earbuds-sync.service" "$HOME/.config/systemd/user/macshell-earbuds-sync.service"
+        systemctl --user daemon-reload 2>/dev/null || true
+        systemctl --user enable --now macshell-earbuds-sync.service 2>/dev/null || true
+    fi
+    if [ -f "$SRC_DIR/config/systemd/macshell.service" ]; then
+        install -m 644 "$SRC_DIR/config/systemd/macshell.service" "$HOME/.config/systemd/user/macshell.service"
+        rm -f "$HOME/.config/systemd/user/default.target.wants/macshell.service" 2>/dev/null || true
+        systemctl --user reset-failed macshell.service 2>/dev/null || true
+        systemctl --user daemon-reload 2>/dev/null || true
+        systemctl --user reenable macshell.service 2>/dev/null || systemctl --user enable macshell.service 2>/dev/null || true
+        if systemctl --user is-active --quiet macshell.service 2>/dev/null; then
+            systemctl --user restart macshell.service 2>/dev/null || true
+        fi
+    fi
+
+    # Keep ~/.config/macshell/env synced with our repo/branch
+    if [ -f "$HOME/.config/macshell/env" ]; then
+        for kv in "MACSHELL_REPO=${REPO}" "MACSHELL_BRANCH=${BRANCH}" "MACSHELL_CHANNEL=${BRANCH}"; do
+            local key="${kv%%=*}"
+            if grep -qE "^[[:space:]]*(export[[:space:]]+)?${key}=" "$HOME/.config/macshell/env"; then
+                sed -i -E "s|^[[:space:]]*(export[[:space:]]+)?${key}=.*|export ${kv}|" "$HOME/.config/macshell/env"
+            else
+                printf 'export %s\n' "$kv" >> "$HOME/.config/macshell/env"
+            fi
+        done
+    fi
+
+    # Reload Hyprland config if running inside Hyprland
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+        hyprctl reload >/dev/null 2>&1 || true
+    fi
+
+    # Start MacShell if inside Wayland and it isn't currently running (when running, install.sh already triggered a live reload)
+    if { [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; } \
+       && ! pgrep -u "$(id -u)" -f '(^|/)(qs|quickshell)( .*)? (-c|--config) MacShell( |$)' >/dev/null 2>&1 \
+       && [ -x "$HOME/.local/bin/macshell-start" ]; then
+        nohup sh "$HOME/.local/bin/macshell-start" >/dev/null 2>&1 &
+    fi
+
+    echo "  ✓ Reinstalled latest MacShell (${SHA:0:12}) cleanly from ${REPO}!"
+}
+
+main "$@"
