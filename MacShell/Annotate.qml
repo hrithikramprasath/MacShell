@@ -39,13 +39,84 @@ Scope {
     function closeBoard() { boardOpen = false; boardWin.closeIt(); }
     function toggle() { if (boardOpen) closeBoard(); else openBoard(); }
 
-    // ── the ink ──
+    // ── the ink (persisted in XDG_RUNTIME_DIR tmpfs: survives shell restarts & closing, clears on reboot/shutdown) ──
+    readonly property string persistPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp")
+                                          + "/macshell-whiteboard-" + (Quickshell.env("USER") || "user") + ".json"
+    property bool persistLoaded: false
+    property bool persistDirty: false
+    property bool loadingPersist: false
     property var store: ({ "board": [] })
     signal inkChanged(string key)
     signal inkPainted(string key)
 
     function strokesOf(k) { return store[k] ? store[k] : []; }
     function inkCount(k) { return store[k] ? store[k].length : 0; }
+
+    function serializeBoard() {
+        var list = store["board"] || [], out = [];
+        for (var i = 0; i < list.length; i++) {
+            var s = list[i];
+            if (!s || !s.pts || s.pts.length < 2) continue;
+            out.push({
+                tool: String(s.tool || "pen"),
+                color: String(s.color || "#1D1D1F"),
+                w: Number(s.w || 4),
+                pts: s.pts,
+                ws: s.ws || []
+            });
+        }
+        return JSON.stringify({ version: 1, strokes: out });
+    }
+    function scheduleSave() {
+        if (loadingPersist) return;
+        persistDirty = true;
+        if (!persistLoaded) return;
+        persistSaveT.restart();
+    }
+    function flushSave() {
+        if (!persistLoaded || !persistDirty) return;
+        persistSaveT.stop();
+        persistDirty = false;
+        try { boardFile.setText(serializeBoard()); } catch (err) { console.log("[whiteboard] save:", err); }
+    }
+    Timer { id: persistSaveT; interval: 180; onTriggered: root.flushSave() }
+    FileView {
+        id: boardFile
+        path: root.persistPath
+        printErrors: false
+        onLoaded: {
+            try {
+                var o = JSON.parse(text());
+                var raw = o && Array.isArray(o.strokes) ? o.strokes : (Array.isArray(o) ? o : []);
+                var valid = [];
+                for (var i = 0; i < raw.length; i++) {
+                    var s = raw[i];
+                    if (!s || !Array.isArray(s.pts) || s.pts.length < 2) continue;
+                    valid.push({
+                        tool: String(s.tool || "pen"),
+                        color: String(s.color || "#1D1D1F"),
+                        w: Number(s.w || 4),
+                        pts: s.pts,
+                        ws: Array.isArray(s.ws) ? s.ws : []
+                    });
+                }
+                if (valid.length > 0 && (!root.store["board"] || root.store["board"].length === 0)) {
+                    root.loadingPersist = true;
+                    root.store["board"] = valid;
+                    root.inkChanged("board");
+                    root.loadingPersist = false;
+                }
+            } catch (err) { root.loadingPersist = false; }
+            root.persistLoaded = true;
+            if (root.persistDirty) root.flushSave();
+        }
+        onLoadFailed: {
+            root.persistLoaded = true;
+            if (root.persistDirty) root.flushSave();
+        }
+    }
+    onInkChanged: key => { if (key === "board") scheduleSave(); }
+    Component.onDestruction: flushSave()
 
     // ── undo / redo ──
     property var undoStack: []
@@ -174,8 +245,24 @@ Scope {
         property int floatTries: 0
         Behavior on appear { NumberAnimation { duration: root.boardOpen ? 420 : 220; easing.type: root.boardOpen ? Easing.OutBack : Easing.InCubic; easing.overshoot: 0.8 } }
 
-        function openIt() { visible = true; appear = 1; floatTries = 0; floatTimer.restart(); raise(); requestActivate(); }
-        function closeIt() { appear = 0; hideT.restart(); }
+        function openIt() {
+            hideT.stop();
+            visible = true;
+            appear = 1;
+            floatTries = 0;
+            floatTimer.restart();
+            raise();
+            requestActivate();
+            boardCanvas.requestPaint();
+            grid.requestPaint();
+            Qt.callLater(function () { boardCanvas.requestPaint(); grid.requestPaint(); });
+        }
+        function closeIt() { root.flushSave(); appear = 0; hideT.restart(); }
+        onVisibleChanged: if (visible) {
+            boardCanvas.requestPaint();
+            grid.requestPaint();
+            Qt.callLater(function () { boardCanvas.requestPaint(); grid.requestPaint(); });
+        }
         Timer { id: hideT; interval: 230; onTriggered: if (!root.boardOpen) boardWin.visible = false }
         Timer {
             id: floatTimer
@@ -226,7 +313,7 @@ Scope {
                     for (var y = 40; y < height - 10; y += 30) for (var x = 24; x < width - 10; x += 30) { c.beginPath(); c.arc(x, y, 1.2, 0, Math.PI * 2); c.fill(); }
                 }
             }
-            AnnoCanvas { x: 0; y: 0; width: pad.width; height: pad.height; anno: root; key: "board"; scale: 1 }
+            AnnoCanvas { id: boardCanvas; x: 0; y: 0; width: pad.width; height: pad.height; anno: root; key: "board"; scale: 1 }
             AnnoPad {
                 id: pad
                 anchors.fill: parent

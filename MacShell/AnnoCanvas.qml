@@ -21,6 +21,7 @@ Canvas {
     onWidthChanged: if (width >= 2 && height >= 2) requestPaint()
     onHeightChanged: if (width >= 2 && height >= 2) requestPaint()
     onVisibleChanged: if (visible && width >= 2 && height >= 2) requestPaint()
+    onAvailableChanged: if (available && width >= 2 && height >= 2) requestPaint()
     onKeyChanged: if (key !== "" && width >= 2 && height >= 2) requestPaint()
     Component.onCompleted: if (width >= 2 && height >= 2) requestPaint()
     Connections {
